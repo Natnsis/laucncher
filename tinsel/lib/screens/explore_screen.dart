@@ -16,7 +16,7 @@ class ExploreScreen extends StatelessWidget {
       children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Row(children: [
-            const Text('✦', style: TextStyle(color: TColor.gold, fontSize: 18)),
+            Icon(PhosphorIconsRegular.sparkle, size: 17, color: TColor.gold),
             const SizedBox(width: 9),
             Text('Explore', style: serif(size: 30, height: 1)),
           ]),

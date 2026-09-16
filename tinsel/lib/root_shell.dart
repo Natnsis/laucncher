@@ -22,8 +22,6 @@ const _navScreens = {
   Screen.explore,
   Screen.compose,
   Screen.profile,
-  Screen.alerts,
-  Screen.join,
 };
 
 class RootShell extends StatefulWidget {

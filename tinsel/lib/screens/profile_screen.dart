@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import '../app_state.dart';
 import '../theme.dart';
 
@@ -41,8 +42,8 @@ class ProfileScreen extends StatelessWidget {
           child: Column(children: [
             _Row(label: 'Wishlist hints', trailing: '3 added'),
             _Row(label: 'Reveal reminders', trailing: 'On', trailingColor: TColor.green),
-            _ActionRow(label: 'Start a circle', trailing: 'New key →', onTap: state.goCreate),
-            _ActionRow(label: 'Join a circle', trailing: 'Enter key →', onTap: state.goJoin, last: true),
+            _ActionRow(label: 'Start a circle', trailing: 'New key', onTap: state.goCreate),
+            _ActionRow(label: 'Join a circle', trailing: 'Enter key', onTap: state.goJoin, last: true),
           ]),
         ),
         const SizedBox(height: 16),
@@ -115,7 +116,11 @@ class _ActionRow extends StatelessWidget {
           decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Color(0x0F14261F)))),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text(label, style: sans(size: 14, weight: FontWeight.w600)),
-            Text(trailing, style: sans(size: 13, weight: FontWeight.w700, color: TColor.green)),
+            Row(children: [
+              Text(trailing, style: sans(size: 13, weight: FontWeight.w700, color: TColor.green)),
+              const SizedBox(width: 3),
+              Icon(PhosphorIconsRegular.caretRight, size: 12, color: TColor.green),
+            ]),
           ]),
         ),
       ),

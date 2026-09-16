@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import '../app_state.dart';
 import '../theme.dart';
 import '../widgets/deco.dart';
@@ -15,17 +16,16 @@ class JoinScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 6, 22, 40),
       children: [
         Row(children: [
-          BackChip(onTap: state.goProfile),
+          BackChip(onTap: state.backHome),
           const SizedBox(width: 14),
           Text('JOIN A CIRCLE', style: sans(size: 12, weight: FontWeight.w700, color: TColor.inkA(.5), letterSpacing: 2.4)),
         ]),
         const SizedBox(height: 22),
-        RichText(
-          text: TextSpan(children: [
-            TextSpan(text: '❄ ', style: sans(size: 30, color: TColor.green)),
-            TextSpan(text: 'Got a key?', style: serif(size: 30, height: 1.14)),
-          ]),
-        ),
+        Row(children: [
+          Icon(PhosphorIconsRegular.snowflake, size: 28, color: TColor.green),
+          const SizedBox(width: 8),
+          Text('Got a key?', style: serif(size: 30, height: 1.14)),
+        ]),
         const SizedBox(height: 10),
         Text(
           'One key is all it takes — it names the circle for you. Join any time before the draw, and leave freely until then.',

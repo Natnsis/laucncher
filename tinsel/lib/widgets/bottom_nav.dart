@@ -29,13 +29,6 @@ class TinselBottomNav extends StatelessWidget {
         child: Row(
           children: [
             _NavItem(
-              icon: PhosphorIconsRegular.houseSimple,
-              filledIcon: PhosphorIconsFill.houseSimple,
-              label: 'Home',
-              active: state.navActive(Screen.home),
-              onTap: state.backHome,
-            ),
-            _NavItem(
               icon: PhosphorIconsRegular.compass,
               filledIcon: PhosphorIconsFill.compass,
               label: 'Explore',
@@ -43,19 +36,11 @@ class TinselBottomNav extends StatelessWidget {
               onTap: state.goExplore,
             ),
             _NavItem(
-              icon: PhosphorIconsRegular.usersThree,
-              filledIcon: PhosphorIconsFill.usersThree,
-              label: 'Join',
-              active: state.navActive(Screen.join),
-              onTap: state.goJoin,
-            ),
-            _NavItem(
-              icon: PhosphorIconsRegular.bell,
-              filledIcon: PhosphorIconsFill.bell,
-              label: 'Alerts',
-              active: state.navActive(Screen.alerts),
-              onTap: state.goAlerts,
-              dot: true,
+              icon: PhosphorIconsRegular.houseSimple,
+              filledIcon: PhosphorIconsFill.houseSimple,
+              label: 'Home',
+              active: state.navActive(Screen.home),
+              onTap: state.backHome,
             ),
             _NavItem(
               icon: PhosphorIconsRegular.user,
@@ -77,8 +62,7 @@ class _NavItem extends StatelessWidget {
   final String label;
   final bool active;
   final VoidCallback onTap;
-  final bool dot;
-  const _NavItem({required this.icon, required this.filledIcon, required this.label, required this.active, required this.onTap, this.dot = false});
+  const _NavItem({required this.icon, required this.filledIcon, required this.label, required this.active, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -94,28 +78,13 @@ class _NavItem extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(active ? filledIcon : icon, size: 22, color: color),
-                    if (dot)
-                      Positioned(
-                        right: -1,
-                        top: -1,
-                        child: Container(
-                          width: 7,
-                          height: 7,
-                          decoration: const BoxDecoration(color: TColor.red, shape: BoxShape.circle),
-                        ),
-                      ),
-                  ],
-                ),
+                Icon(active ? filledIcon : icon, size: active ? 27 : 22, color: color),
                 const SizedBox(height: 5),
-                Text(label, style: sans(size: 11, weight: FontWeight.w700, color: color)),
+                Text(label, style: sans(size: 11, weight: active ? FontWeight.w800 : FontWeight.w700, color: color)),
                 const SizedBox(height: 5),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
-                  width: 16,
+                  width: active ? 20 : 16,
                   height: 2.5,
                   decoration: BoxDecoration(color: active ? TColor.green : Colors.transparent, borderRadius: BorderRadius.circular(2)),
                 ),

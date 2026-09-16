@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import '../app_state.dart';
 import '../theme.dart';
 import '../widgets/deco.dart';
@@ -13,17 +14,16 @@ class CreateScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(22, 6, 22, 34),
       children: [
         Row(children: [
-          BackChip(onTap: state.goProfile),
+          BackChip(onTap: state.backHome),
           const SizedBox(width: 14),
           Text('START A CIRCLE', style: sans(size: 12, weight: FontWeight.w700, color: TColor.inkA(.5), letterSpacing: 2.4)),
         ]),
         const SizedBox(height: 22),
-        RichText(
-          text: TextSpan(children: [
-            TextSpan(text: '✦ ', style: sans(size: 30, color: TColor.gold)),
-            TextSpan(text: 'Name it, then share the key', style: serif(size: 30, height: 1.14)),
-          ]),
-        ),
+        Row(children: [
+          Icon(PhosphorIconsRegular.sparkle, size: 28, color: TColor.gold),
+          const SizedBox(width: 8),
+          Text('Name it, then share the key', style: serif(size: 30, height: 1.14)),
+        ]),
         const SizedBox(height: 10),
         Text(
           "You'll get a key to pass around. Everyone who has it lands in your lobby — you run the draw when they're all in.",

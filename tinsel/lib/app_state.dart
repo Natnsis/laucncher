@@ -23,7 +23,7 @@ enum CircleTab { lobby, circle }
 enum AuthMode { register, login }
 
 class AppState extends ChangeNotifier {
-  Screen screen = Screen.draw;
+  Screen screen = Screen.onboard;
   int ob = 0;
   CircleTab tab = CircleTab.lobby;
   bool drawOpen = false;

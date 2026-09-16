@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app_state.dart';
 import '../theme.dart';
 import '../widgets/snow.dart';
+import '../widgets/deco.dart';
 
 class DrawScreen extends StatelessWidget {
   final AppState state;
@@ -17,6 +18,11 @@ class DrawScreen extends StatelessWidget {
       ),
       child: Stack(children: [
         const Positioned.fill(child: SnowOverlay(flakes: 5, stars: 0)),
+        Positioned(
+          top: 4,
+          left: 4,
+          child: BackChip(onTap: state.backCircle),
+        ),
         Center(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 400),

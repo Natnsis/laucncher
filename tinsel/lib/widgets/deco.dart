@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import '../theme.dart';
 
 /// Small pine tree silhouette used in the corner of hero panels.
@@ -153,7 +154,7 @@ class BackChip extends StatelessWidget {
             shape: BoxShape.circle,
             boxShadow: [BoxShadow(color: TColor.inkA(.08), blurRadius: 12, offset: const Offset(0, 4))],
           ),
-          child: const Icon(Icons.arrow_back_rounded, size: 19, color: TColor.ink),
+          child: const Icon(PhosphorIconsRegular.arrowLeft, size: 19, color: TColor.ink),
         ),
       ),
     );
@@ -266,7 +267,7 @@ class ImageSlotBox extends StatelessWidget {
         child: Stack(
           children: [
             Center(
-              child: Icon(Icons.image_outlined, color: TColor.inkA(.28), size: 28),
+              child: Icon(PhosphorIconsRegular.image, color: TColor.inkA(.28), size: 28),
             ),
             Positioned(
               left: 10,

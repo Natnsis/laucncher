@@ -10,8 +10,13 @@ class JoinedScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 34),
+      padding: const EdgeInsets.fromLTRB(30, 10, 30, 34),
       children: [
+        Align(
+          alignment: Alignment.topLeft,
+          child: BackChip(onTap: state.backHome),
+        ),
+        const SizedBox(height: 10),
         Center(
           child: Column(children: [
             Container(

@@ -37,6 +37,7 @@ class HomeScreen extends StatelessWidget {
           userName: userName,
           userInitial: userInitial,
           heroLine: heroLine,
+          onAlerts: state.goAlerts,
         ),
         Transform.translate(
           offset: const Offset(0, -44),
@@ -65,7 +66,7 @@ class HomeScreen extends StatelessWidget {
                     Text(headlineSub, style: sans(size: 12.5, color: TColor.inkA(.55), height: 1.5)),
                   ]),
                 ),
-                Text('›', style: sans(size: 19, color: TColor.inkA(.25))),
+                Icon(PhosphorIconsRegular.caretRight, size: 17, color: TColor.inkA(.25)),
               ]),
             ),
           ),
@@ -74,7 +75,7 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 0, 22, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Text('✦', style: TextStyle(color: TColor.gold, fontSize: 15)),
+              Icon(PhosphorIconsRegular.sparkle, size: 14, color: TColor.gold),
               const SizedBox(width: 8),
               Text('Quick actions', style: sans(size: 15, weight: FontWeight.w800)),
             ]),
@@ -105,7 +106,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 26),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
               Row(children: [
-                const Text('❄', style: TextStyle(color: TColor.green, fontSize: 14)),
+                Icon(PhosphorIconsRegular.snowflake, size: 14, color: TColor.green),
                 const SizedBox(width: 8),
                 Text('Your circles', style: sans(size: 15, weight: FontWeight.w800)),
               ]),
@@ -114,7 +115,7 @@ class HomeScreen extends StatelessWidget {
                 child: Row(children: [
                   Text('${state.circles.length} ${state.circles.length == 1 ? 'circle' : 'circles'}', style: sans(size: 12.5, weight: FontWeight.w700, color: TColor.green)),
                   const SizedBox(width: 4),
-                  const Text('›', style: TextStyle(color: TColor.green)),
+                  Icon(PhosphorIconsRegular.caretRight, size: 16, color: TColor.green),
                 ]),
               ),
             ]),
@@ -159,7 +160,8 @@ class _Hero extends StatelessWidget {
   final String userName;
   final String userInitial;
   final String heroLine;
-  const _Hero({required this.days, required this.today, required this.userName, required this.userInitial, required this.heroLine});
+  final VoidCallback onAlerts;
+  const _Hero({required this.days, required this.today, required this.userName, required this.userInitial, required this.heroLine, required this.onAlerts});
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +224,38 @@ class _Hero extends StatelessWidget {
                 ),
               ]),
             ),
+            Material(
+              color: Colors.white.withValues(alpha: .14),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onAlerts,
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Center(child: Icon(PhosphorIconsRegular.bell, size: 20, color: Colors.white)),
+                      Positioned(
+                        right: 1,
+                        top: 1,
+                        child: Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            color: TColor.red,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 1.5),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
             Container(
               width: 48,
               height: 48,
@@ -354,7 +388,7 @@ class _CircleRow extends StatelessWidget {
               child: Text(pill.label.toUpperCase(), style: sans(size: 10, weight: FontWeight.w700, color: pill.fg, letterSpacing: 1)),
             ),
             const SizedBox(width: 6),
-            Text('›', style: sans(size: 17, color: TColor.inkA(.28))),
+            Icon(PhosphorIconsRegular.caretRight, size: 16, color: TColor.inkA(.28)),
           ]),
         ),
       ),

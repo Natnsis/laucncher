@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import '../app_state.dart';
 import '../mock_data.dart';
 import '../theme.dart';
+import '../widgets/deco.dart';
 
 class AlertsScreen extends StatelessWidget {
   final AppState state;
@@ -10,10 +12,12 @@ class AlertsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 6, 22, 110),
+      padding: const EdgeInsets.fromLTRB(22, 6, 22, 40),
       children: [
         Row(children: [
-          const Text('❄', style: TextStyle(color: TColor.green, fontSize: 17)),
+          BackChip(onTap: state.backHome),
+          const SizedBox(width: 14),
+          Icon(PhosphorIconsRegular.snowflake, size: 16, color: TColor.green),
           const SizedBox(width: 9),
           Text('Alerts', style: serif(size: 30, height: 1)),
         ]),
