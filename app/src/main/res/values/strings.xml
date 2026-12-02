@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Launcher</string>
+    <string name="accessibility_label">Launcher double-tap to lock</string>
+    <string name="accessibility_description">Lets the launcher lock the screen when you double-tap an empty area of the home screen. It reads no window content.</string>
+</resources>
