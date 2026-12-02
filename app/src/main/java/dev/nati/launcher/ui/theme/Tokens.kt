@@ -35,5 +35,7 @@ object DialTokens {
     val peachDim = Color(0xFFBFA59B)
     val peachDeep = Color(0xFF3A2E2A)
     val toneDark = Color(0xFF1A1412)
+    /** Page-2 / drawer icon disc: warm grey a few steps above the background, as in v3. */
+    val iconDisc = Color(0xFF3A3230)
     val searchBg = Color(0xFFF4D6D0)
 }

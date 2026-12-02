@@ -65,12 +65,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Geometry as fractions of the screen width W, measured from the v3 reference video. */
-const val HUB_R = 0.125f
-const val WEDGE_OUTER_R = 0.255f
-const val ORBIT_R = 0.305f
-const val ARC_R = 0.345f
+const val HUB_R = 0.16f
+const val WEDGE_OUTER_R = 0.33f
+const val ORBIT_R = 0.375f
+const val ARC_R = 0.455f
 /** Square box the dial draws in (fraction of W): arcs plus a little margin. */
-const val DIAL_BOX = 0.75f
+const val DIAL_BOX = 0.96f
 
 class OrbitSlot(val slotIndex: Int, val app: AppEntry)
 
@@ -114,7 +114,7 @@ fun RadialDial(
     val step = 360f / orbitCount
     val wPx = with(density) { unitW.toPx() }
     val boxSize = unitW * DIAL_BOX
-    val iconDisc = 26.dp
+    val iconDisc = 33.dp
 
     val currentStep by rememberUpdatedState(step)
     val currentWedgeTap by rememberUpdatedState(onWedgeTap)
@@ -182,7 +182,8 @@ fun RadialDial(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val center = Offset(size.width / 2f, size.height / 2f)
-                    if ((down.position - center).getDistance() > ARC_R * wPx + 12.dp.toPx()) return@awaitEachGesture
+                    // Only the wheel and its orbit spin; swipes outside it page the home screen.
+                    if ((down.position - center).getDistance() > ORBIT_R * wPx + 22.dp.toPx()) return@awaitEachGesture
                     val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                         ?: return@awaitEachGesture
                     // Spinning a retracted wheel brings the icons back out, as in the video.
@@ -317,7 +318,7 @@ fun RadialDial(
                         },
                 ) {
                     AppIconButton(
-                        slot.app, glyphSize = 14.dp, tint = DialTokens.peachDeep,
+                        slot.app, glyphSize = 19.dp, tint = DialTokens.peachDeep,
                         disc = DialTokens.peach, discSize = iconDisc,
                         onLongClick = { onOrbitLongPress(slot.slotIndex) },
                     )

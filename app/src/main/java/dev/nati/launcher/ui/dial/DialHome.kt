@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -75,13 +76,19 @@ import dev.nati.launcher.ui.theme.DialTokens
 import dev.nati.launcher.ui.theme.Fonts
 
 /** Vertical positions as fractions of screen height, measured from the v3 video. */
-private const val CLOCK_TOP = 0.155f
-private const val DATE_TOP = 0.268f
-private const val DIAL_CENTER_P1 = 0.565f
-private const val DIAL_CENTER_P2 = 0.61f
-private const val BUTTON_CENTER = 0.84f
-private const val GRID_TOP = 0.075f
-private const val PILL_CENTER = 0.895f
+private const val CLOCK_CENTER = 0.23f
+private const val DATE_CENTER = 0.318f
+private const val DIAL_CENTER_P1 = 0.57f
+private const val DIAL_CENTER_P2 = 0.6f
+private const val BUTTON_CENTER = 0.86f
+private const val GRID_TOP = 0.07f
+private const val PILL_CENTER = 0.9f
+
+/** Places the element so its vertical centre sits at [y] from the top of the parent. */
+private fun Modifier.centerAtY(y: Dp) = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(minHeight = 0))
+    layout(p.width, p.height) { p.place(0, y.roundToPx() - p.height / 2) }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -210,34 +217,34 @@ private fun DialPageOne(settings: LauncherSettings, h: Dp, clockAlpha: Float) {
     val use24 = settings.uses24h(true)
     val hour = if (use24) now.hour else (now.hour % 12).let { if (it == 0) 12 else it }
     Box(Modifier.fillMaxSize()) {
-        val clockStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 84.sp, color = DialTokens.peach)
+        val clockStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 118.sp, color = DialTokens.peach)
         Row(
-            Modifier.align(Alignment.TopCenter).padding(top = h * CLOCK_TOP).alpha(clockAlpha),
+            Modifier.align(Alignment.TopCenter).centerAtY(h * CLOCK_CENTER).alpha(clockAlpha),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("%02d".format(hour), style = clockStyle)
-            Spacer(Modifier.width(9.dp))
-            Box(Modifier.size(5.dp, 22.dp).rotate(14f).clip(RoundedCornerShape(2.dp)).background(DialTokens.peach))
-            Spacer(Modifier.width(9.dp))
+            Spacer(Modifier.width(13.dp))
+            Box(Modifier.size(7.dp, 30.dp).rotate(14f).clip(RoundedCornerShape(2.dp)).background(DialTokens.peach))
+            Spacer(Modifier.width(13.dp))
             Text("%02d".format(now.minute), style = clockStyle)
         }
-        Row(Modifier.align(Alignment.TopCenter).padding(top = h * DATE_TOP).alpha(clockAlpha), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.align(Alignment.TopCenter).centerAtY(h * DATE_CENTER).alpha(clockAlpha), verticalAlignment = Alignment.Bottom) {
             Text(
                 "%02d/%02d ".format(now.dayOfMonth, now.monthValue),
-                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = DialTokens.peach),
+                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 17.sp, color = DialTokens.peach),
                 modifier = Modifier.alignByBaseline(),
             )
             Text(
                 now.weekdayShort(),
-                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DialTokens.peach),
+                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 25.sp, color = DialTokens.peach),
                 modifier = Modifier.alignByBaseline(),
             )
         }
         Box(
             Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = h * BUTTON_CENTER - 16.dp)
-                .size(32.dp)
+                .centerAtY(h * BUTTON_CENTER)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(DialTokens.peachDim.copy(alpha = 0.85f))
                 .combinedClickable(onClick = { vm.drawerOpen = true }, onLongClick = { vm.settingsOpen = true }),
@@ -261,7 +268,7 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
             favourites.chunked(5).take(4).forEach { row ->
                 Row {
                     row.forEach { (slot, app) ->
-                        Box(Modifier.width(cell).height(h * 0.07f), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.width(cell).height(w * 0.205f), contentAlignment = Alignment.TopCenter) {
                             if (app != null) FavouriteIcon(app, cell) { vm.editSlot = SlotTarget(SlotList.DIAL_FAVOURITES, slot) }
                         }
                     }
@@ -269,14 +276,14 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
             }
         }
         // Short pill, left of centre, with the page dots above it (as in the video).
-        val pillW = w * 0.44f
-        val pillH = 44.dp
+        val pillW = w * 0.58f
+        val pillH = 54.dp
         Column(
-            Modifier.offset(x = w * 0.11f, y = h * PILL_CENTER - pillH / 2 - 16.dp).width(pillW),
+            Modifier.offset(x = w * 0.1f, y = h * PILL_CENTER - pillH / 2 - 20.dp).width(pillW),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PageDots(pageCount, current)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -284,19 +291,19 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
                     .clip(CircleShape)
                     .background(DialTokens.searchBg)
                     .clickable { vm.searchOpen = true }
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Search, null, tint = DialTokens.peachDeep.copy(alpha = 0.7f), modifier = Modifier.size(13.dp))
-                Spacer(Modifier.width(6.dp))
+                Icon(Icons.Rounded.Search, null, tint = DialTokens.peachDeep.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     "Search",
-                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 9.sp, color = DialTokens.peachDeep.copy(alpha = 0.6f)),
+                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = DialTokens.peachDeep.copy(alpha = 0.6f)),
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
                     Icons.Rounded.MoreVert, "Launcher settings", tint = DialTokens.peachDeep.copy(alpha = 0.7f),
-                    modifier = Modifier.size(14.dp).clip(CircleShape).clickable { vm.settingsOpen = true },
+                    modifier = Modifier.size(20.dp).clip(CircleShape).clickable { vm.settingsOpen = true },
                 )
             }
         }
@@ -306,10 +313,10 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
 @Composable
 private fun FavouriteIcon(app: AppEntry, cell: Dp, onLongClick: () -> Unit) {
     AppIconButton(
-        app, glyphSize = 16.dp, tint = DialTokens.peachDeep,
-        disc = DialTokens.peach, discSize = 28.dp,
+        app, glyphSize = 24.dp, tint = DialTokens.peach,
+        disc = DialTokens.iconDisc, discSize = 46.dp,
         label = app.label,
-        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 7.5.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
+        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
         labelWidth = cell - 6.dp,
         onLongClick = onLongClick,
     )
@@ -317,11 +324,11 @@ private fun FavouriteIcon(app: AppEntry, cell: Dp, onLongClick: () -> Unit) {
 
 @Composable
 private fun PageDots(count: Int, current: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         repeat(count) { i ->
             Box(
                 Modifier
-                    .size(width = if (i == current) 12.dp else 4.dp, height = 4.dp)
+                    .size(width = if (i == current) 14.dp else 5.dp, height = 5.dp)
                     .clip(CircleShape)
                     .background(DialTokens.peach.copy(alpha = if (i == current) 1f else 0.5f)),
             )
@@ -374,13 +381,13 @@ fun DialDrawer(onClose: () -> Unit) {
             background = DialTokens.bg,
             ink = DialTokens.peach,
             columns = 5,
-            glyphSize = 19.dp,
-            labelSize = 8.sp,
+            glyphSize = 26.dp,
+            labelSize = 10.sp,
             labelFont = Fonts.SairaCondensed,
-            disc = DialTokens.peach,
-            discSize = 34.dp,
-            glyphTint = DialTokens.peachDeep,
-            rowHeight = 68.dp,
+            disc = DialTokens.iconDisc,
+            discSize = 46.dp,
+            glyphTint = DialTokens.peach,
+            rowHeight = 86.dp,
         ),
         onClose,
     )
