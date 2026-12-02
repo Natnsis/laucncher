@@ -378,7 +378,7 @@ private fun MistDock(settings: LauncherSettings, modifier: Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         slots.forEachIndexed { i, app ->
             if (app != null) {
-                AppIconButton(app, glyphSize = 30.dp, tint = Color.White, onLongClick = { vm.editSlot = SlotTarget(SlotList.MIST_DOCK, i) })
+                AppIconButton(app, glyphSize = 41.dp, tint = Color.White, onLongClick = { vm.editSlot = SlotTarget(SlotList.MIST_DOCK, i) })
             }
         }
     }
@@ -390,9 +390,10 @@ fun MistDrawer(onClose: () -> Unit) {
         GridDrawerStyle(
             background = MistTokens.drawerBg.copy(alpha = 0.97f),
             ink = Color.White,
-            columns = 6,
-            glyphSize = 26.dp,
-            labelSize = 6.5.sp,
+            columns = 4,
+            glyphSize = 47.dp,
+            labelSize = 11.sp,
+            rowHeight = 106.dp,
             labelFont = Fonts.Poppins,
             particles = true,
         ),

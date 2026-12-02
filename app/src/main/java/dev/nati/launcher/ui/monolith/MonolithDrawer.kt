@@ -92,7 +92,7 @@ fun MonolithDrawer(onClose: () -> Unit) {
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
-        val cellW = (maxWidth - 48.dp) / 6
+        val cellW = (maxWidth - 48.dp) / 4
         Column(Modifier.fillMaxSize().padding(bottom = 16.dp)) {
             HorizontalPager(
                 state = pager,
@@ -106,17 +106,17 @@ fun MonolithDrawer(onClose: () -> Unit) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             category.title,
-                            style = TextStyle(fontFamily = Fonts.SairaSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = ink),
+                            style = TextStyle(fontFamily = Fonts.SairaSemiCondensed, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, color = ink),
                             modifier = Modifier.weight(1f),
                         )
-                        Icon(Icons.Rounded.Search, "Search", tint = ink.copy(alpha = 0.8f), modifier = Modifier.size(18.dp).clickable { vm.searchOpen = true })
+                        Icon(Icons.Rounded.Search, "Search", tint = ink.copy(alpha = 0.8f), modifier = Modifier.size(28.dp).clickable { vm.searchOpen = true })
                         Spacer(Modifier.width(16.dp))
-                        Icon(Icons.Rounded.MoreVert, "Launcher settings", tint = ink.copy(alpha = 0.8f), modifier = Modifier.size(18.dp).clickable { vm.settingsOpen = true })
+                        Icon(Icons.Rounded.MoreVert, "Launcher settings", tint = ink.copy(alpha = 0.8f), modifier = Modifier.size(28.dp).clickable { vm.settingsOpen = true })
                     }
                     Spacer(Modifier.height(16.dp))
                     Column(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
                         if (list.isEmpty()) {
                             Text(
@@ -124,14 +124,14 @@ fun MonolithDrawer(onClose: () -> Unit) {
                                 style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 9.sp, color = ink.copy(alpha = 0.5f)),
                             )
                         }
-                        list.chunked(6).forEach { row ->
+                        list.chunked(4).forEach { row ->
                             Row {
                                 row.forEach { app ->
                                     Box(Modifier.width(cellW), contentAlignment = Alignment.TopCenter) {
                                         AppIconButton(
-                                            app, glyphSize = 28.dp, tint = ink,
+                                            app, glyphSize = 47.dp, tint = ink,
                                             label = app.label,
-                                            labelStyle = TextStyle(fontFamily = Fonts.Poppins, fontSize = 7.sp, color = ink.copy(alpha = 0.7f)),
+                                            labelStyle = TextStyle(fontFamily = Fonts.Poppins, fontSize = 11.sp, color = ink.copy(alpha = 0.7f)),
                                             labelWidth = cellW - 4.dp,
                                         )
                                     }

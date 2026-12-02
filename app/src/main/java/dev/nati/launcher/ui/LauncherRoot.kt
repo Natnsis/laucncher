@@ -12,6 +12,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -145,6 +147,13 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
                     scaleX = s
                     scaleY = s
                     alpha = (1f - drawerProgress) * returnAnim.value
+                }
+                // Every new touch starts as "not on the wheel"; the dial claims it in the Main pass after this.
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        vm.wheelTouched = false
+                    }
                 }
                 .homeGestures(
                     onSwipeUp = { if (!vm.wheelTouched) vm.perform(current.swipeUp, context) },

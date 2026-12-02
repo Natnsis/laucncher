@@ -34,20 +34,20 @@ fun SearchPill(onOpenSearch: () -> Unit, onArrow: () -> Unit, modifier: Modifier
     ) {
         Text(
             "Search Now",
-            style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 10.sp, color = Color(0xFF333333)),
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 20.dp),
+            style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 12.sp, color = Color(0xFF333333)),
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 24.dp),
         )
         Box(
             Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 5.dp)
-                .size(40.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(MonolithTokens.arrowCircle)
                 .clickable(onClick = onArrow),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Search the web", tint = Color.White, modifier = Modifier.size(16.dp))
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Search the web", tint = Color.White, modifier = Modifier.size(20.dp))
         }
     }
 }

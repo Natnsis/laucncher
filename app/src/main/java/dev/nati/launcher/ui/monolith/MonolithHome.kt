@@ -126,7 +126,7 @@ fun MonolithHome(settings: LauncherSettings) {
 
         GreetingBlock(
             settings,
-            Modifier.align(Alignment.TopEnd).padding(top = screenH * 0.52f, end = 24.dp),
+            Modifier.align(Alignment.TopEnd).padding(top = screenH * 0.565f, end = 24.dp),
         )
 
         // Bottom: dock row, pager indicator, 3-page pill.
@@ -134,7 +134,7 @@ fun MonolithHome(settings: LauncherSettings) {
         val dockAlpha by animateFloatAsState(if (swiping) 0.25f else 1f, tween(200, easing = FastOutSlowInEasing), label = "dockAlpha")
         val dockShift by animateFloatAsState(if (swiping) 4f else 0f, tween(200, easing = FastOutSlowInEasing), label = "dockShift")
         Column(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Dock(
@@ -144,7 +144,7 @@ fun MonolithHome(settings: LauncherSettings) {
                 },
                 settings,
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(14.dp))
             val position = pillPager.currentPage + pillPager.currentPageOffsetFraction
             val stretch = kotlin.math.abs(pillPager.currentPageOffsetFraction)
             Box(
@@ -154,8 +154,8 @@ fun MonolithHome(settings: LauncherSettings) {
                     .clip(CircleShape)
                     .background(MonolithTokens.inkLight.copy(alpha = 0.6f)),
             )
-            Spacer(Modifier.height(15.dp))
-            Box(Modifier.fillMaxWidth().height(50.dp).clip(CircleShape)) {
+            Spacer(Modifier.height(24.dp))
+            Box(Modifier.fillMaxWidth().height(58.dp).clip(CircleShape)) {
                 HorizontalPager(
                     state = pillPager,
                     flingBehavior = PagerDefaults.flingBehavior(pillPager, snapAnimationSpec = PageSpring),
@@ -185,7 +185,7 @@ private fun WelcomeBlock(settings: LauncherSettings) {
     val weather by vm.weather.collectAsState()
     val battery by vm.battery.collectAsState()
     val ink = MonolithTokens.inkDark
-    val info = TextStyle(fontFamily = Fonts.Poppins, fontSize = 9.sp, lineHeight = 13.sp, color = ink.copy(alpha = 0.8f))
+    val info = TextStyle(fontFamily = Fonts.Poppins, fontSize = 12.sp, lineHeight = 17.sp, color = ink.copy(alpha = 0.8f))
 
     Column(Modifier.fillMaxWidth()) {
         BasicText(
@@ -214,13 +214,13 @@ private fun WelcomeBlock(settings: LauncherSettings) {
 
 @Composable
 private fun BatteryReadout(battery: BatteryState, modifier: Modifier = Modifier) {
-    Column(modifier.width(52.dp), horizontalAlignment = Alignment.End) {
+    Column(modifier.width(78.dp), horizontalAlignment = Alignment.End) {
         Text(
             "${battery.level}%",
-            style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = MonolithTokens.inkDark),
+            style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.SemiBold, fontSize = 28.sp, color = MonolithTokens.inkDark),
         )
         Spacer(Modifier.height(4.dp))
-        Box(Modifier.fillMaxWidth().height(4.dp)) {
+        Box(Modifier.fillMaxWidth().height(7.dp)) {
             Box(Modifier.fillMaxHeight().fillMaxWidth(battery.level / 100f).background(MonolithTokens.inkDark))
         }
     }
@@ -275,32 +275,32 @@ private fun GreetingBlock(settings: LauncherSettings, modifier: Modifier) {
     val vm = LocalLauncher.current
     val now by vm.now.collectAsState()
     val ink = MonolithTokens.inkLight
-    val big = TextStyle(fontFamily = Fonts.Montserrat, fontWeight = FontWeight.Black, fontSize = 26.sp, lineHeight = 28.sp, color = ink)
+    val big = TextStyle(fontFamily = Fonts.Montserrat, fontWeight = FontWeight.Black, fontSize = 37.sp, lineHeight = 40.sp, color = ink)
     Column(modifier, horizontalAlignment = Alignment.End) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.End) {
-                Text(now.weekdayName(), style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 7.sp, color = ink))
+                Text(now.weekdayName(), style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 11.sp, color = ink))
                 Text(
                     "${ordinal(now.dayOfMonth)} ${now.monthName()}",
-                    style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 8.sp, color = ink),
+                    style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = ink),
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Column(horizontalAlignment = Alignment.Start) {
                 Row {
                     Text("Good", style = big, modifier = Modifier.alignByBaseline())
                     Spacer(Modifier.width(4.dp))
                     Text(
                         now.clock(settings.uses24h(false)),
-                        style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 8.sp, color = ink),
+                        style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = ink),
                         modifier = Modifier.alignByBaseline(),
                     )
                 }
                 Text(greetingFor(now.hour), style = big)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.size(16.dp, 3.dp).background(ink))
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.size(31.dp, 5.dp).background(ink))
     }
 }
 
@@ -308,13 +308,18 @@ private fun GreetingBlock(settings: LauncherSettings, modifier: Modifier) {
 private fun Dock(modifier: Modifier, settings: LauncherSettings) {
     val vm = LocalLauncher.current
     val apps by vm.apps.collectAsState()
-    val slots = remember(settings, apps) { vm.resolveSlots(SlotList.MONOLITH_DOCK, settings, apps) }
+    // Empty / uninstalled slots borrow other apps so the dock always shows all six, like v1.
+    val slots = remember(settings, apps) {
+        val resolved = vm.resolveSlots(SlotList.MONOLITH_DOCK, settings, apps)
+        val used = resolved.filterNotNull().map { it.key }.toSet()
+        val spare = apps.filter { it.key !in used }.iterator()
+        resolved.map { it ?: if (spare.hasNext()) spare.next() else null }
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         slots.forEachIndexed { i, app ->
-            // Slots whose app is not installed are hidden; reassign them from settings.
             if (app != null) {
                 AppIconButton(
-                    app, glyphSize = 26.dp, tint = MonolithTokens.inkLight,
+                    app, glyphSize = 41.dp, tint = MonolithTokens.inkLight,
                     onLongClick = { vm.editSlot = SlotTarget(SlotList.MONOLITH_DOCK, i) },
                 )
             }
@@ -341,7 +346,7 @@ private fun NowPlayingCapsule() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(36.dp).clip(CircleShape).background(Color(0xFF1B1B1D)).border(2.dp, Color(0xFF1B1B1D), CircleShape),
+            Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF1B1B1D)).border(2.dp, Color(0xFF1B1B1D), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             val art = media.art
@@ -356,23 +361,23 @@ private fun NowPlayingCapsule() {
         Column(Modifier.weight(1f)) {
             Text(
                 media.artist.ifEmpty { if (media.hasAccess) "Nothing playing" else "Music controls are off" },
-                style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = Color(0xFF222222)),
+                style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Color(0xFF222222)),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(
                 media.title.ifEmpty { if (media.hasAccess) "Play something" else "Tap to allow access" },
-                style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 9.sp, color = MonolithTokens.muted),
+                style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 11.sp, color = MonolithTokens.muted),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.SkipPrevious, "Previous", tint = dark, modifier = Modifier.size(16.dp).clickable { vm.previousTrack() })
+            Icon(Icons.Rounded.SkipPrevious, "Previous", tint = dark, modifier = Modifier.size(20.dp).clickable { vm.previousTrack() })
             Icon(
                 if (media.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 if (media.isPlaying) "Pause" else "Play",
-                tint = dark, modifier = Modifier.size(16.dp).clickable { vm.playPause() },
+                tint = dark, modifier = Modifier.size(20.dp).clickable { vm.playPause() },
             )
-            Icon(Icons.Rounded.SkipNext, "Next", tint = dark, modifier = Modifier.size(16.dp).clickable { vm.nextTrack() })
+            Icon(Icons.Rounded.SkipNext, "Next", tint = dark, modifier = Modifier.size(20.dp).clickable { vm.nextTrack() })
         }
     }
 }
@@ -399,7 +404,7 @@ private fun BatteryCapsule() {
         ) {
             Text(
                 "${battery.level}%",
-                style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = Color(0xFF222222)),
+                style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color(0xFF222222)),
                 modifier = Modifier.padding(start = 18.dp),
             )
         }
@@ -412,7 +417,7 @@ private fun BatteryCapsule() {
                 battery.charging -> Color.White
                 else -> Color(0xFF8A8A8A)
             },
-            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 18.dp).size(12.dp),
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 20.dp).size(16.dp),
         )
     }
 }
