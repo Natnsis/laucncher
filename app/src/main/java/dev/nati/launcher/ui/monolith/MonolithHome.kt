@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -198,7 +199,8 @@ private fun WelcomeBlock(settings: LauncherSettings) {
         Spacer(Modifier.height(6.dp))
         Box(Modifier.size(7.dp).background(ink))
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth()) {
+        // Battery sits on the same bottom line as the info text, as in v1.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text("It's ${now.weekdayName()}", style = info)
                 weather?.let { w ->
@@ -207,7 +209,7 @@ private fun WelcomeBlock(settings: LauncherSettings) {
                     if (place.isNotEmpty()) Text(place, style = info)
                 }
             }
-            BatteryReadout(battery, Modifier.padding(top = 12.dp))
+            BatteryReadout(battery, Modifier.padding(bottom = 3.dp))
         }
     }
 }
@@ -286,10 +288,10 @@ private fun GreetingBlock(settings: LauncherSettings, modifier: Modifier) {
                 )
             }
             Spacer(Modifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.Start) {
-                Row {
+            // As wide as "Afternoon": "Good" on the left, the time pushed to the right end.
+            Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.Start) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Good", style = big, modifier = Modifier.alignByBaseline())
-                    Spacer(Modifier.width(4.dp))
                     Text(
                         now.clock(settings.uses24h(false)),
                         style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = ink),
