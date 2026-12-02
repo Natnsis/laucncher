@@ -34,6 +34,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
         val hidden = stringSetPreferencesKey("hidden_apps")
         val categories = stringSetPreferencesKey("category_overrides")
         val systemWallpaper = booleanPreferencesKey("system_wallpaper")
+        val themedIcons = booleanPreferencesKey("themed_icons")
         val monolithWallpaper = stringPreferencesKey("monolith_wallpaper")
         val mistWallpaper = stringPreferencesKey("mist_wallpaper")
         val dialHub = stringPreferencesKey("dial_hub")
@@ -64,6 +65,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
         }.toMap(),
         slots = SlotList.entries.associateWith { list -> p[Keys.slot(list)]?.split('\n').orEmpty() },
         useSystemWallpaper = p[Keys.systemWallpaper] ?: false,
+        themedIcons = p[Keys.themedIcons] ?: false,
         monolithWallpaper = p[Keys.monolithWallpaper].orEmpty(),
         mistWallpaper = p[Keys.mistWallpaper].orEmpty(),
         dialHub = p[Keys.dialHub].orEmpty(),
@@ -86,6 +88,7 @@ class SettingsRepository(private val context: Context, private val scope: Corout
     fun setIconPack(pkg: String) = update { it[Keys.iconPack] = pkg }
     fun setAmbient(m: AmbientMode) = update { it[Keys.ambient] = m.name }
     fun setUseSystemWallpaper(v: Boolean) = update { it[Keys.systemWallpaper] = v }
+    fun setThemedIcons(v: Boolean) = update { it[Keys.themedIcons] = v }
     fun setMonolithWallpaper(path: String) = update { it[Keys.monolithWallpaper] = path }
     fun setMistWallpaper(path: String) = update { it[Keys.mistWallpaper] = path }
     fun setDialHub(path: String) = update { it[Keys.dialHub] = path }

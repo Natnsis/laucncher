@@ -23,6 +23,8 @@ enum class ImageTone {
     MUTED,
     /** Dial: duotone #1A1412 → #F3D3C3. */
     DUOTONE,
+    /** The image as it is. */
+    ORIGINAL,
 }
 
 /** User-picked images, copied into app-private storage, then decoded downsampled and toned once. */
@@ -77,12 +79,14 @@ class ImageStore(private val context: Context) {
     }
 
     private fun applyTone(src: Bitmap, tone: ImageTone): Bitmap {
+        if (tone == ImageTone.ORIGINAL) return src
         val matrix = when (tone) {
             ImageTone.MUTED -> ColorMatrix().apply {
                 setSaturation(0.15f)
                 postConcat(contrast(1.12f))
             }
             ImageTone.DUOTONE -> duotone(0x1A1412, 0xF3D3C3)
+            ImageTone.ORIGINAL -> ColorMatrix()
         }
         val out = createBitmap(src.width, src.height)
         Canvas(out).drawBitmap(src, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG).apply { colorFilter = ColorMatrixColorFilter(matrix) })

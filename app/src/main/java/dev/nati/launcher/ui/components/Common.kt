@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -90,6 +91,19 @@ fun rememberAppIcon(app: AppEntry, size: Dp): ImageBitmap? {
     return icon
 }
 
+/** The app's own coloured icon; a faint disc stands in while it loads. */
+@Composable
+fun NativeAppIcon(app: AppEntry, size: Dp, modifier: Modifier = Modifier) {
+    val vm = LocalLauncher.current
+    val px = with(LocalDensity.current) { size.roundToPx() }.coerceIn(48, 288)
+    val icon by produceState(vm.icons.cachedNative(app, px), app.key, px, vm.settings.value.iconPack) {
+        value = vm.icons.nativeIcon(app, px)
+    }
+    val bmp = icon
+    if (bmp != null) Image(bitmap = bmp, contentDescription = null, modifier = modifier.size(size))
+    else Box(modifier.size(size).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)))
+}
+
 /** Monochrome glyph tinted at draw time; a 50%-alpha disc stands in while the bitmap loads. */
 @Composable
 fun AppGlyph(app: AppEntry, size: Dp, tint: Color, modifier: Modifier = Modifier) {
@@ -147,18 +161,19 @@ fun AppIconButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top,
     ) {
+        val native = !vm.settings.collectAsState().value.themedIcons
         Box(
             Modifier
-                .size(if (disc != null) discSize else glyphSize)
+                .size(if (disc != null || native) discSize else glyphSize)
                 .scale(scale)
                 .onGloballyPositioned {
                     val r = it.boundsInWindow()
                     bounds.set(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt())
                 }
-                .then(if (disc != null) Modifier.clip(CircleShape).background(disc) else Modifier),
+                .then(if (disc != null && !native) Modifier.clip(CircleShape).background(disc) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            AppGlyph(app, glyphSize, tint)
+            if (native) NativeAppIcon(app, if (disc != null) discSize else glyphSize * 1.35f) else AppGlyph(app, glyphSize, tint)
         }
         if (label != null) {
             Spacer(Modifier.height(labelGap))

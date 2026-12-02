@@ -91,6 +91,8 @@ data class LauncherSettings(
     val categoryOverrides: Map<String, AppCategory> = emptyMap(),
     val slots: Map<SlotList, List<String>> = emptyMap(),
     val useSystemWallpaper: Boolean = false,
+    /** Off: apps show their own coloured icons. On: flattened, tinted glyphs that follow the theme. */
+    val themedIcons: Boolean = false,
     val monolithWallpaper: String = "",
     val mistWallpaper: String = "",
     val dialHub: String = "",

@@ -37,12 +37,27 @@ class IconProvider(private val context: Context) {
 
     fun cached(app: AppEntry, sizePx: Int): ImageBitmap? = cache.get(cacheKey(app, sizePx))
 
+    fun cachedNative(app: AppEntry, sizePx: Int): ImageBitmap? = cache.get(nativeKey(app, sizePx))
+
     suspend fun icon(app: AppEntry, sizePx: Int): ImageBitmap = withContext(Dispatchers.Default) {
         val key = cacheKey(app, sizePx)
         cache.get(key) ?: render(app, sizePx).also { cache.put(key, it) }
     }
 
+    /** The app's own full-colour icon (or the icon pack's), shaped the way the system launcher shows it. */
+    suspend fun nativeIcon(app: AppEntry, sizePx: Int): ImageBitmap = withContext(Dispatchers.Default) {
+        val key = nativeKey(app, sizePx)
+        cache.get(key) ?: run {
+            val drawable = packDrawable(app) ?: runCatching {
+                launcherApps.resolveActivity(Intent(Intent.ACTION_MAIN).setComponent(app.component), app.user)?.getIcon(0)
+            }.getOrNull() ?: runCatching { context.packageManager.getApplicationIcon(app.packageName) }.getOrNull()
+            val bmp = drawable?.let { drawToBitmap(it, sizePx, cropAdaptive = false).asImageBitmap() } ?: placeholderGlyph(sizePx)
+            bmp.also { cache.put(key, it) }
+        }
+    }
+
     private fun cacheKey(app: AppEntry, sizePx: Int) = "${app.key}@$sizePx@$packPackage"
+    private fun nativeKey(app: AppEntry, sizePx: Int) = "native:${cacheKey(app, sizePx)}"
 
     private fun render(app: AppEntry, size: Int): ImageBitmap {
         packDrawable(app)?.let { return maskFromDrawable(it, size, cropAdaptive = false) }

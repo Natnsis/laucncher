@@ -67,12 +67,12 @@ fun AllAppsGridDrawer(style: GridDrawerStyle, onClose: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "All apps",
-                    style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 18.sp, color = style.ink),
+                    style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 26.sp, color = style.ink),
                     modifier = Modifier.weight(1f),
                 )
-                Icon(Icons.Rounded.Search, "Search", tint = style.ink, modifier = Modifier.size(18.dp).clickable { vm.searchOpen = true })
+                Icon(Icons.Rounded.Search, "Search", tint = style.ink, modifier = Modifier.size(28.dp).clickable { vm.searchOpen = true })
                 Spacer(Modifier.width(16.dp))
-                Icon(Icons.Rounded.MoreVert, "Launcher settings", tint = style.ink, modifier = Modifier.size(18.dp).clickable { vm.settingsOpen = true })
+                Icon(Icons.Rounded.MoreVert, "Launcher settings", tint = style.ink, modifier = Modifier.size(28.dp).clickable { vm.settingsOpen = true })
             }
             Spacer(Modifier.height(18.dp))
             LazyVerticalGrid(

@@ -254,7 +254,8 @@ fun SettingsScreen(initialSection: SettingsSection?, onClose: () -> Unit) {
             item {
                 Section("ICON PACK")
                 Card {
-                    RadioRow("System icons (monochrome)", s.iconPack.isBlank()) { repo.setIconPack("") }
+                    ToggleRow("Themed icons", "Flatten app icons into glyphs tinted to the theme; off keeps each app's own icon", s.themedIcons, repo::setThemedIcons)
+                    RadioRow("System icons", s.iconPack.isBlank()) { repo.setIconPack("") }
                     iconPacks.forEach { pack -> RadioRow(pack.label, s.iconPack == pack.packageName) { repo.setIconPack(pack.packageName) } }
                     if (iconPacks.isEmpty()) Text("No icon packs installed (ADW / Nova format).", style = caption, modifier = Modifier.padding(16.dp))
                 }

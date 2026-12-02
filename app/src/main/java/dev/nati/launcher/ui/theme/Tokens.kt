@@ -30,12 +30,12 @@ object MistTokens {
 }
 
 object DialTokens {
-    val bg = Color(0xFF0C0B0B)
-    val peach = Color(0xFFF3D3C3)
-    val peachDim = Color(0xFFBFA59B)
-    val peachDeep = Color(0xFF3A2E2A)
-    val toneDark = Color(0xFF1A1412)
+    val bg = Color(0xFF000000)
+    val peach = Color(0xFFF5F5F5)
+    val peachDim = Color(0xFF8E8E8E)
+    val peachDeep = Color(0xFF1C1C1C)
+    val toneDark = Color(0xFF1C1C1E)
     /** Page-2 / drawer icon disc: warm grey a few steps above the background, as in v3. */
     val iconDisc = Color(0xFF3A3230)
-    val searchBg = Color(0xFFF4D6D0)
+    val searchBg = Color(0xFFEDEDED)
 }

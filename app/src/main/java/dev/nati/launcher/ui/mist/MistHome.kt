@@ -113,7 +113,7 @@ fun MistHome(settings: LauncherSettings) {
 
     Box(Modifier.fillMaxSize()) {
         if (!settings.useSystemWallpaper) {
-            UserImageBackground(settings.mistImage, ImageTone.MUTED) { MistPlaceholder() }
+            UserImageBackground(settings.mistImage, ImageTone.ORIGINAL) { MistPlaceholder() }
             // The forest's sky is pale; darken the top so the white music widget reads as in the video.
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.35f to Color.Transparent)))
         }

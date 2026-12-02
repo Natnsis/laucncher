@@ -77,7 +77,7 @@ import dev.nati.launcher.ui.theme.Fonts
 
 /** Vertical positions as fractions of screen height, measured from the v3 video. */
 private const val CLOCK_CENTER = 0.23f
-private const val DATE_CENTER = 0.318f
+private const val DATE_CENTER = 0.322f
 private const val DIAL_CENTER_P1 = 0.57f
 private const val DIAL_CENTER_P2 = 0.665f
 private const val BUTTON_CENTER = 0.86f
@@ -188,8 +188,8 @@ private const val DIAL_IMAGE_PX = 640
 fun rememberHubImage(settings: LauncherSettings): DialImage {
     val vm = LocalLauncher.current
     val path = settings.hubImage
-    val img by produceState(vm.images.cached(path, DIAL_IMAGE_PX, ImageTone.DUOTONE), path) {
-        value = vm.images.load(path, DIAL_IMAGE_PX, ImageTone.DUOTONE)
+    val img by produceState(vm.images.cached(path, DIAL_IMAGE_PX, ImageTone.ORIGINAL), path) {
+        value = vm.images.load(path, DIAL_IMAGE_PX, ImageTone.ORIGINAL)
     }
     return if (settings.dialHub.isBlank()) DialImage(img, zoom = 0.55f, fx = 0.47f, fy = 0.2f) else DialImage(img)
 }
@@ -201,7 +201,7 @@ fun rememberWedgeImages(settings: LauncherSettings): List<DialImage> {
     val count = settings.wedgeCount
     val paths = List(count) { settings.wedgeImage(it) }
     val bitmaps by produceState(List<ImageBitmap?>(count) { null }, paths) {
-        value = paths.map { vm.images.load(it, DIAL_IMAGE_PX, ImageTone.DUOTONE) }
+        value = paths.map { vm.images.load(it, DIAL_IMAGE_PX, ImageTone.ORIGINAL) }
     }
     return List(count) { i ->
         val custom = settings.dialWedges.getOrNull(i).orEmpty().isNotBlank()
@@ -232,12 +232,12 @@ private fun DialPageOne(settings: LauncherSettings, h: Dp, clockAlpha: Float) {
         Row(Modifier.align(Alignment.TopCenter).centerAtY(h * DATE_CENTER).alpha(clockAlpha), verticalAlignment = Alignment.Bottom) {
             Text(
                 "%02d/%02d ".format(now.dayOfMonth, now.monthValue),
-                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 17.sp, color = DialTokens.peach),
+                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 24.sp, color = DialTokens.peach),
                 modifier = Modifier.alignByBaseline(),
             )
             Text(
                 now.weekdayShort(),
-                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 25.sp, color = DialTokens.peach),
+                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 32.sp, color = DialTokens.peach),
                 modifier = Modifier.alignByBaseline(),
             )
         }
