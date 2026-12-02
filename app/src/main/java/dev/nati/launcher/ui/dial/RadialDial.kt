@@ -65,8 +65,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Geometry as fractions of the screen width W, measured from the v3 reference video. */
-const val HUB_R = 0.172f
-const val WEDGE_OUTER_R = 0.355f
+const val HUB_R = 0.155f
+const val WEDGE_OUTER_R = 0.325f
 const val ORBIT_R = 0.405f
 const val ARC_R = 0.478f
 /** Square box the dial draws in (fraction of W): arcs plus a little margin. */
@@ -115,7 +115,7 @@ fun RadialDial(
     val step = 360f / orbitCount
     val wPx = with(density) { unitW.toPx() }
     val boxSize = unitW * DIAL_BOX
-    val iconDisc = 35.dp
+    val iconDisc = 44.dp
 
     val currentStep by rememberUpdatedState(step)
     val currentWedgeTap by rememberUpdatedState(onWedgeTap)
@@ -340,7 +340,7 @@ fun RadialDial(
                         },
                 ) {
                     AppIconButton(
-                        slot.app, glyphSize = 20.dp, tint = DialTokens.peachDeep,
+                        slot.app, glyphSize = 26.dp, tint = DialTokens.peachDeep,
                         disc = DialTokens.peach, discSize = iconDisc,
                         onLongClick = { onOrbitLongPress(slot.slotIndex) },
                     )

@@ -269,7 +269,7 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
             favourites.chunked(5).take(4).forEach { row ->
                 Row {
                     row.forEach { (slot, app) ->
-                        Box(Modifier.width(cell).height(w * 0.205f), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.width(cell).height(w * 0.215f), contentAlignment = Alignment.TopCenter) {
                             if (app != null) FavouriteIcon(app, cell) { vm.editSlot = SlotTarget(SlotList.DIAL_FAVOURITES, slot) }
                         }
                     }
@@ -314,10 +314,10 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
 @Composable
 private fun FavouriteIcon(app: AppEntry, cell: Dp, onLongClick: () -> Unit) {
     AppIconButton(
-        app, glyphSize = 24.dp, tint = DialTokens.peach,
-        disc = DialTokens.iconDisc, discSize = 46.dp,
+        app, glyphSize = 30.dp, tint = DialTokens.peach,
+        disc = DialTokens.iconDisc, discSize = 54.dp,
         label = app.label,
-        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
+        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
         labelWidth = cell - 6.dp,
         onLongClick = onLongClick,
     )
@@ -382,13 +382,13 @@ fun DialDrawer(onClose: () -> Unit) {
             background = DialTokens.bg,
             ink = DialTokens.peach,
             columns = 5,
-            glyphSize = 26.dp,
-            labelSize = 10.sp,
+            glyphSize = 30.dp,
+            labelSize = 11.sp,
             labelFont = Fonts.SairaCondensed,
             disc = DialTokens.iconDisc,
-            discSize = 46.dp,
+            discSize = 54.dp,
             glyphTint = DialTokens.peach,
-            rowHeight = 86.dp,
+            rowHeight = 94.dp,
         ),
         onClose,
     )
