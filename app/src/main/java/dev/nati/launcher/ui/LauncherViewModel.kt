@@ -72,12 +72,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var appMenu by mutableStateOf<AppEntry?>(null)
     var ambientVisible by mutableStateOf(false)
     var visible by mutableStateOf(true)
+    /** Dial: whether the icon orbit is out (tap the hub to retract it). */
+    var orbitExpanded by mutableStateOf(true)
 
     /** Bumped whenever HOME is pressed while already home; themes reset pagers and the dial on change. */
     var homeResets by mutableIntStateOf(0)
         private set
     /** Bumped on every return to the launcher, drives the "return home" scale-in. */
     var returns by mutableIntStateOf(0)
+        private set
+    /** Bumped to run the fade-to-black lock sequence in the root. */
+    var lockRequests by mutableIntStateOf(0)
         private set
     var lastInteraction by mutableLongStateOf(System.currentTimeMillis())
 
@@ -89,6 +94,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun onResume() {
         visible = true
+        orbitExpanded = true
         returns++
         c.clock.refresh()
         c.media.refresh()
@@ -167,7 +173,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             GestureAction.DRAWER -> drawerOpen = true
             GestureAction.NOTIFICATIONS -> SystemActions.expandNotifications(context)
             GestureAction.SEARCH -> searchOpen = true
-            GestureAction.LOCK -> SystemActions.lockScreen(context)
+            GestureAction.LOCK -> lockRequests++
             GestureAction.SETTINGS -> settingsOpen = true
         }
     }

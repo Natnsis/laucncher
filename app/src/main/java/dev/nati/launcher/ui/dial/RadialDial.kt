@@ -3,9 +3,10 @@ package dev.nati.launcher.ui.dial
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -40,7 +41,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -64,31 +64,35 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Geometry as fractions of the screen width W (spec §5.2). */
-private const val HUB_R = 0.13f
-private const val WEDGE_OUTER_R = 0.28f
-private const val ORBIT_R = 0.355f
-private const val ARC_R = 0.40f
+/** Geometry as fractions of the screen width W, measured from the v3 reference video. */
+const val HUB_R = 0.125f
+const val WEDGE_OUTER_R = 0.255f
+const val ORBIT_R = 0.305f
+const val ARC_R = 0.345f
+/** Square box the dial draws in (fraction of W): arcs plus a little margin. */
+const val DIAL_BOX = 0.75f
 
 class OrbitSlot(val slotIndex: Int, val app: AppEntry)
 
+/** A wedge / hub image plus how much of it to show: 1 = whole image, smaller = a zoomed-in region at [fx],[fy]. */
+class DialImage(val bitmap: ImageBitmap?, val zoom: Float = 1f, val fx: Float = 0.5f, val fy: Float = 0.5f)
+
 /**
- * Hub + wedge ring + icon orbit + guide arcs. The disk (hub, wedges, orbit) rotates as one under drag,
- * flings with exponential decay and snaps an icon to 12 o'clock. [orbitAlpha] fades orbit and arcs
- * (Dial page 2 shows only hub + wedges).
+ * Hub + wedge ring + icon orbit + fixed guide arcs. Hub, wedges and orbit rotate as one disk under drag,
+ * fling with exponential decay and snap an icon to 12 o'clock. Tapping the hub spins the orbit icons into
+ * the wheel (and back out). [orbitAlpha] is the page-2 fade.
  */
 @Composable
 fun RadialDial(
     unitW: Dp,
-    boxSize: Dp,
-    geometryScale: Float,
     orbitAlpha: Float,
     rotation: Animatable<Float, AnimationVector1D>,
+    orbitExpanded: Boolean,
+    onOrbitExpandedChange: (Boolean) -> Unit,
     wedgeCount: Int,
-    hubImage: ImageBitmap?,
-    wedgeImages: List<ImageBitmap?>,
+    hub: DialImage,
+    wedges: List<DialImage>,
     orbit: List<OrbitSlot>,
-    onHubTap: () -> Unit,
     onHubLongPress: () -> Unit,
     onWedgeTap: (Int) -> Unit,
     onWedgeLongPress: (Int) -> Unit,
@@ -102,35 +106,55 @@ fun RadialDial(
     val noise = rememberNoise()
     val noiseBrush = remember(noise) { ShaderBrush(ImageShader(noise, TileMode.Repeated, TileMode.Repeated)) }
 
-    var dragging by remember { mutableStateOf(false) }
-    var dragVelocity by remember { mutableFloatStateOf(0f) }
-    val dialScale by animateFloatAsState(if (dragging) 1.04f else 1f, spring(0.7f, 400f), label = "dialScale")
+    var spinVelocity by remember { mutableFloatStateOf(0f) }
+    // 1 = icons out on the orbit, 0 = retracted into the wedge ring.
+    val orbitOut = remember { Animatable(if (orbitExpanded) 1f else 0f) }
 
     val orbitCount = orbit.size.coerceAtLeast(1)
     val step = 360f / orbitCount
     val wPx = with(density) { unitW.toPx() }
+    val boxSize = unitW * DIAL_BOX
     val iconDisc = 26.dp
 
     val currentStep by rememberUpdatedState(step)
-    val currentHubTap by rememberUpdatedState(onHubTap)
-    val currentHubLong by rememberUpdatedState(onHubLongPress)
     val currentWedgeTap by rememberUpdatedState(onWedgeTap)
     val currentWedgeLong by rememberUpdatedState(onWedgeLongPress)
+    val currentHubLong by rememberUpdatedState(onHubLongPress)
     val currentWedgeCount by rememberUpdatedState(wedgeCount)
-    val currentScale by rememberUpdatedState(geometryScale)
+    val currentExpanded by rememberUpdatedState(orbitExpanded)
+    val currentExpandedChange by rememberUpdatedState(onOrbitExpandedChange)
+
+    suspend fun snapToSlot() {
+        val s = currentStep
+        rotation.animateTo((rotation.value / s).roundToInt() * s, if (reduceMotion) spring(1f, 10_000f) else spring(0.7f, 300f)) {
+            spinVelocity = velocity
+        }
+        spinVelocity = 0f
+    }
+
+    // Hub tap: a fast spin while the icons slide in to (or out from) the wheel's edge.
+    LaunchedEffect(orbitExpanded) {
+        if ((orbitOut.value == 1f) == orbitExpanded) return@LaunchedEffect
+        if (reduceMotion) { orbitOut.snapTo(if (orbitExpanded) 1f else 0f); return@LaunchedEffect }
+        launch {
+            rotation.animateTo(rotation.value + 540f, tween(950, easing = FastOutSlowInEasing)) { spinVelocity = velocity }
+            snapToSlot()
+        }
+        orbitOut.animateTo(if (orbitExpanded) 1f else 0f, tween(if (orbitExpanded) 700 else 800, delayMillis = if (orbitExpanded) 0 else 150, easing = FastOutSlowInEasing))
+    }
 
     // Haptic tick each time an orbit slot passes 12 o'clock.
     LaunchedEffect(step) {
         var last = Int.MIN_VALUE
         snapshotFlow { floor((rotation.value + step / 2f) / step).toInt() }.collect { idx ->
-            if (last != Int.MIN_VALUE && idx != last && orbitAlpha > 0.5f) {
+            if (last != Int.MIN_VALUE && idx != last && orbitOut.value > 0.5f && orbitAlpha > 0.5f) {
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             }
             last = idx
         }
     }
 
-    // Unit-scale wedge paths around (0,0); scaled/rotated at draw time so nothing allocates per frame.
+    // Unit wedge paths around (0,0), rotated at draw time so nothing allocates per frame.
     val wedgePaths = remember(wPx, wedgeCount) {
         val inner = HUB_R * wPx
         val outer = WEDGE_OUTER_R * wPx
@@ -146,7 +170,10 @@ fun RadialDial(
     }
     val hubPath = remember(wPx) { Path().apply { addOval(Rect(Offset.Zero, HUB_R * wPx)) } }
 
-    val fast = abs(dragVelocity) > 300f && !reduceMotion
+    val speed = abs(spinVelocity)
+    val blurring = speed > 250f && !reduceMotion
+
+    fun orbitRadius() = WEDGE_OUTER_R * wPx * 0.92f + (ORBIT_R - WEDGE_OUTER_R * 0.92f) * wPx * orbitOut.value
 
     Box(
         modifier
@@ -155,11 +182,11 @@ fun RadialDial(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val center = Offset(size.width / 2f, size.height / 2f)
-                    val reach = (ORBIT_R * wPx + 24.dp.toPx()) * currentScale
-                    if ((down.position - center).getDistance() > reach) return@awaitEachGesture
+                    if ((down.position - center).getDistance() > ARC_R * wPx + 12.dp.toPx()) return@awaitEachGesture
                     val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                         ?: return@awaitEachGesture
-                    dragging = true
+                    // Spinning a retracted wheel brings the icons back out, as in the video.
+                    if (!currentExpanded) currentExpandedChange(true)
                     scope.launch { rotation.stop() }
                     val tracker = VelocityTracker1D(isDataDifferential = false)
                     var lastAngle = (start.position - center).angleDegrees()
@@ -172,25 +199,16 @@ fun RadialDial(
                         lastAngle = a
                         accum += delta
                         tracker.addDataPoint(change.uptimeMillis, accum)
-                        dragVelocity = tracker.calculateVelocity()
+                        spinVelocity = tracker.calculateVelocity()
                         scope.launch { rotation.snapTo(accum) }
                         change.consume()
                     }
-                    dragging = false
-                    // Ghost trails read dragVelocity; keep it updated through decay + snap, then zero it.
-                    val velocity = tracker.calculateVelocity().coerceIn(-2400f, 2400f)
+                    val velocity = tracker.calculateVelocity().coerceIn(-2600f, 2600f)
                     scope.launch {
                         if (!reduceMotion && abs(velocity) > 40f) {
-                            rotation.animateDecay(velocity, exponentialDecay(frictionMultiplier = 1.6f)) {
-                                dragVelocity = this.velocity
-                            }
+                            rotation.animateDecay(velocity, exponentialDecay(frictionMultiplier = 1.6f)) { spinVelocity = this.velocity }
                         }
-                        val s = currentStep
-                        val target = (rotation.value / s).roundToInt() * s
-                        rotation.animateTo(target, if (reduceMotion) spring(1f, 10_000f) else spring(0.7f, 300f)) {
-                            dragVelocity = this.velocity
-                        }
-                        dragVelocity = 0f
+                        snapToSlot()
                     }
                 }
             },
@@ -200,9 +218,8 @@ fun RadialDial(
                 .size(boxSize)
                 .pointerInput(wPx) {
                     fun hit(pos: Offset): Int? {
-                        val center = Offset(size.width / 2f, size.height / 2f)
-                        val v = pos - center
-                        val r = v.getDistance() / (currentScale * dialScale)
+                        val v = pos - Offset(size.width / 2f, size.height / 2f)
+                        val r = v.getDistance()
                         if (r <= HUB_R * wPx) return -1
                         if (r > WEDGE_OUTER_R * wPx) return null
                         var local = (v.angleDegrees() + 90f - rotation.value) % 360f
@@ -210,56 +227,67 @@ fun RadialDial(
                         return (local / (360f / currentWedgeCount)).toInt().coerceIn(0, currentWedgeCount - 1)
                     }
                     detectTapGestures(
-                        onTap = { pos -> hit(pos)?.let { if (it == -1) currentHubTap() else currentWedgeTap(it) } },
+                        onTap = { pos ->
+                            when (val h = hit(pos)) {
+                                null -> Unit
+                                -1 -> currentExpandedChange(!currentExpanded)
+                                else -> currentWedgeTap(h)
+                            }
+                        },
                         onLongPress = { pos -> hit(pos)?.let { if (it == -1) currentHubLong() else currentWedgeLong(it) } },
                     )
                 },
         ) {
             val c = center
-            // Fixed guide arcs (do not rotate).
+            // Fixed guide arcs (do not rotate): ~60° each around 9 and 3 o'clock.
             if (orbitAlpha > 0f) {
-                val r = ARC_R * wPx * geometryScale
+                val r = ARC_R * wPx
                 val stroke = Stroke(1.2.dp.toPx(), cap = StrokeCap.Round)
                 val tl = Offset(c.x - r, c.y - r)
                 val sz = Size(r * 2, r * 2)
-                drawArc(DialTokens.peachDim, 120f, 120f, false, tl, sz, alpha = orbitAlpha, style = stroke)
-                drawArc(DialTokens.peachDim, -60f, 120f, false, tl, sz, alpha = orbitAlpha, style = stroke)
+                drawArc(DialTokens.peachDim, 148f, 64f, false, tl, sz, alpha = orbitAlpha, style = stroke)
+                drawArc(DialTokens.peachDim, -32f, 64f, false, tl, sz, alpha = orbitAlpha, style = stroke)
             }
             translate(c.x, c.y) {
-                scale(geometryScale * dialScale, pivot = Offset.Zero) {
-                    rotate(rotation.value, pivot = Offset.Zero) {
-                        val gap = 3.dp.toPx() / (geometryScale * dialScale)
-                        wedgePaths.forEachIndexed { i, path ->
-                            drawSector(path, wedgeImages.getOrNull(i), i, noiseBrush, if (fast) 0.85f else 1f)
+                rotate(rotation.value, pivot = Offset.Zero) {
+                    val wedgeAlpha = if (blurring) 0.88f else 1f
+                    wedgePaths.forEachIndexed { i, path ->
+                        clipPath(path) {
+                            drawDialImage(wedges.getOrNull(i), path.getBounds(), WEDGE_TONES[i % WEDGE_TONES.size], noiseBrush, wedgeAlpha)
                         }
-                        // 3dp background-coloured separators and hub border.
-                        val sweep = 360f / wedgeCount
-                        for (i in 0 until wedgeCount) {
-                            val a = Math.toRadians((-90f + i * sweep).toDouble())
-                            val dx = cos(a).toFloat()
-                            val dy = sin(a).toFloat()
-                            drawLine(
-                                DialTokens.bg, Offset(dx * HUB_R * wPx, dy * HUB_R * wPx),
-                                Offset(dx * (WEDGE_OUTER_R * wPx + 2f), dy * (WEDGE_OUTER_R * wPx + 2f)), gap,
-                            )
-                        }
-                        clipPath(hubPath) { drawImageOrTone(hubImage, hubPath.getBounds(), DialTokens.peachDim.copy(alpha = 0.55f), noiseBrush, 1f) }
-                        drawCircle(DialTokens.bg, HUB_R * wPx, Offset.Zero, style = Stroke(gap))
                     }
+                    val gap = 2.5.dp.toPx()
+                    val sweep = 360f / wedgeCount
+                    for (i in 0 until wedgeCount) {
+                        val a = Math.toRadians((-90f + i * sweep).toDouble())
+                        val dx = cos(a).toFloat()
+                        val dy = sin(a).toFloat()
+                        drawLine(
+                            DialTokens.bg, Offset(dx * HUB_R * wPx, dy * HUB_R * wPx),
+                            Offset(dx * (WEDGE_OUTER_R * wPx + 2f), dy * (WEDGE_OUTER_R * wPx + 2f)), gap,
+                        )
+                    }
+                    clipPath(hubPath) { drawDialImage(hub, hubPath.getBounds(), DialTokens.peachDim, noiseBrush, 1f) }
+                    drawCircle(DialTokens.bg, HUB_R * wPx, Offset.Zero, style = Stroke(gap * 1.2f))
                 }
             }
-            // Motion-blur ghosts trailing each orbit icon while spinning fast.
-            if (fast && orbitAlpha > 0f) {
-                val dir = if (dragVelocity > 0f) -1f else 1f
-                val r = ORBIT_R * wPx * geometryScale * dialScale
+            // Motion blur: while spinning fast, each icon smears into trailing copies; at top speed
+            // they read as a continuous ring like the reference.
+            val visible = orbitAlpha * orbitOut.value.coerceAtLeast(0.15f)
+            if (blurring && visible > 0f && orbit.isNotEmpty()) {
+                val dir = if (spinVelocity > 0f) -1f else 1f
+                val copies = (speed / 180f).toInt().coerceIn(2, 9)
+                val spread = (speed / 60f).coerceIn(6f, step * 0.95f)
+                val r = orbitRadius()
                 val discR = iconDisc.toPx() / 2f
                 for (i in orbit.indices) {
-                    for ((lag, a) in GHOSTS) {
+                    for (k in 1..copies) {
+                        val lag = spread * k / copies
                         val ang = Math.toRadians((rotation.value + i * step - 90f + dir * lag).toDouble())
                         drawCircle(
                             DialTokens.peach, discR,
                             Offset(c.x + cos(ang).toFloat() * r, c.y + sin(ang).toFloat() * r),
-                            alpha = a * orbitAlpha,
+                            alpha = 0.32f * (1f - (k - 1f) / copies) * visible,
                         )
                     }
                 }
@@ -274,14 +302,19 @@ fun RadialDial(
                     Modifier
                         .offset {
                             val boxPx = boxSize.roundToPx()
-                            val r = ORBIT_R * wPx * geometryScale * dialScale
+                            val r = orbitRadius()
                             val ang = Math.toRadians((rotation.value + i * step - 90f).toDouble())
                             IntOffset(
                                 (boxPx / 2f + cos(ang).toFloat() * r - discPx / 2f).roundToInt(),
                                 (boxPx / 2f + sin(ang).toFloat() * r - discPx / 2f).roundToInt(),
                             )
                         }
-                        .graphicsLayer { alpha = orbitAlpha },
+                        .graphicsLayer {
+                            val out = orbitOut.value
+                            alpha = orbitAlpha * out * (if (abs(spinVelocity) > 900f) 0.6f else 1f)
+                            scaleX = 0.6f + 0.4f * out
+                            scaleY = 0.6f + 0.4f * out
+                        },
                 ) {
                     AppIconButton(
                         slot.app, glyphSize = 14.dp, tint = DialTokens.peachDeep,
@@ -294,22 +327,15 @@ fun RadialDial(
     }
 }
 
-private val GHOSTS = listOf(4f to 0.35f, 8f to 0.15f)
-
 private val WEDGE_TONES = listOf(
     Color(0xFF8F7A71), Color(0xFF5E4D46), Color(0xFFB59C91), Color(0xFF6F5C54), Color(0xFFA48A80),
     Color(0xFF4E403A), Color(0xFFC7AEA2), Color(0xFF7D6860), Color(0xFF9A8278), Color(0xFF5A4842),
     Color(0xFFB0968B), Color(0xFF66534B),
 )
 
-private fun DrawScope.drawSector(path: Path, image: ImageBitmap?, index: Int, noise: ShaderBrush, alpha: Float) {
-    clipPath(path) {
-        drawImageOrTone(image, path.getBounds(), WEDGE_TONES[index % WEDGE_TONES.size], noise, alpha)
-    }
-}
-
-/** Center-crops [image] into [bounds]; without an image, a solid tone with subtle grain. */
-private fun DrawScope.drawImageOrTone(image: ImageBitmap?, bounds: Rect, tone: Color, noise: ShaderBrush, alpha: Float) {
+/** Crops [img] (aspect-filled, optionally zoomed into a region) into [bounds]; a toned tile while it loads. */
+private fun DrawScope.drawDialImage(img: DialImage?, bounds: Rect, tone: Color, noise: ShaderBrush, alpha: Float) {
+    val image = img?.bitmap
     if (image == null) {
         drawRect(tone, bounds.topLeft, bounds.size, alpha = alpha)
         drawRect(noise, bounds.topLeft, bounds.size, alpha = 0.09f * alpha)
@@ -317,14 +343,53 @@ private fun DrawScope.drawImageOrTone(image: ImageBitmap?, bounds: Rect, tone: C
     }
     val dstAspect = bounds.width / bounds.height
     val srcAspect = image.width.toFloat() / image.height
-    val (sw, sh) = if (srcAspect > dstAspect) (image.height * dstAspect).toInt() to image.height
-    else image.width to (image.width / dstAspect).toInt()
+    var sw = if (srcAspect > dstAspect) image.height * dstAspect else image.width.toFloat()
+    var sh = if (srcAspect > dstAspect) image.height.toFloat() else image.width / dstAspect
+    sw *= img.zoom
+    sh *= img.zoom
+    val sx = ((image.width - sw) * img.fx).coerceIn(0f, image.width - sw)
+    val sy = ((image.height - sh) * img.fy).coerceIn(0f, image.height - sh)
     drawImage(
         image,
-        srcOffset = IntOffset((image.width - sw) / 2, (image.height - sh) / 2),
-        srcSize = IntSize(sw.coerceAtLeast(1), sh.coerceAtLeast(1)),
+        srcOffset = IntOffset(sx.roundToInt(), sy.roundToInt()),
+        srcSize = IntSize(sw.roundToInt().coerceAtLeast(1), sh.roundToInt().coerceAtLeast(1)),
         dstOffset = IntOffset(bounds.left.roundToInt(), bounds.top.roundToInt()),
         dstSize = IntSize(bounds.width.roundToInt(), bounds.height.roundToInt()),
         alpha = alpha,
     )
+}
+
+/** The bare wheel (hub + wedges, no orbit), used by the ambient intro. */
+@Composable
+fun DialWheel(unitW: Dp, rotationDeg: Float, wedgeCount: Int, hub: DialImage, wedges: List<DialImage>, modifier: Modifier = Modifier) {
+    val wPx = with(LocalDensity.current) { unitW.toPx() }
+    val noise = rememberNoise()
+    val noiseBrush = remember(noise) { ShaderBrush(ImageShader(noise, TileMode.Repeated, TileMode.Repeated)) }
+    val paths = remember(wPx, wedgeCount) {
+        val sweep = 360f / wedgeCount
+        List(wedgeCount) { i ->
+            val start = -90f + i * sweep
+            Path().apply {
+                arcTo(Rect(Offset.Zero, WEDGE_OUTER_R * wPx), start, sweep, forceMoveTo = true)
+                arcTo(Rect(Offset.Zero, HUB_R * wPx), start + sweep, -sweep, forceMoveTo = false)
+                close()
+            }
+        }
+    }
+    val hubPath = remember(wPx) { Path().apply { addOval(Rect(Offset.Zero, HUB_R * wPx)) } }
+    Canvas(modifier.size(unitW * WEDGE_OUTER_R * 2f)) {
+        translate(center.x, center.y) {
+            rotate(rotationDeg, pivot = Offset.Zero) {
+                paths.forEachIndexed { i, p -> clipPath(p) { drawDialImage(wedges.getOrNull(i), p.getBounds(), WEDGE_TONES[i % WEDGE_TONES.size], noiseBrush, 1f) } }
+                val gap = 2.5.dp.toPx()
+                val sweep = 360f / wedgeCount
+                for (i in 0 until wedgeCount) {
+                    val a = Math.toRadians((-90f + i * sweep).toDouble())
+                    drawLine(DialTokens.bg, Offset.Zero, Offset(cos(a).toFloat() * WEDGE_OUTER_R * wPx * 1.02f, sin(a).toFloat() * WEDGE_OUTER_R * wPx * 1.02f), gap)
+                }
+                clipPath(hubPath) { drawDialImage(hub, hubPath.getBounds(), DialTokens.peachDim, noiseBrush, 1f) }
+                drawCircle(DialTokens.bg, HUB_R * wPx, Offset.Zero, style = Stroke(gap * 1.2f))
+            }
+        }
+    }
 }

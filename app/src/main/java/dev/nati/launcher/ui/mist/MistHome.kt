@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -112,7 +113,9 @@ fun MistHome(settings: LauncherSettings) {
 
     Box(Modifier.fillMaxSize()) {
         if (!settings.useSystemWallpaper) {
-            UserImageBackground(settings.mistWallpaper, ImageTone.MUTED) { MistPlaceholder() }
+            UserImageBackground(settings.mistImage, ImageTone.MUTED) { MistPlaceholder() }
+            // The forest's sky is pale; darken the top so the white music widget reads as in the video.
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.45f), 0.35f to Color.Transparent)))
         }
         ParticleLayer(running = vm.visible && !LocalReduceMotion.current)
 

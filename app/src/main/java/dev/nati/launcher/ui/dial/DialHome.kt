@@ -74,6 +74,15 @@ import dev.nati.launcher.ui.components.weekdayShort
 import dev.nati.launcher.ui.theme.DialTokens
 import dev.nati.launcher.ui.theme.Fonts
 
+/** Vertical positions as fractions of screen height, measured from the v3 video. */
+private const val CLOCK_TOP = 0.155f
+private const val DATE_TOP = 0.268f
+private const val DIAL_CENTER_P1 = 0.565f
+private const val DIAL_CENTER_P2 = 0.61f
+private const val BUTTON_CENTER = 0.84f
+private const val GRID_TOP = 0.075f
+private const val PILL_CENTER = 0.895f
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DialHome(settings: LauncherSettings) {
@@ -96,6 +105,7 @@ fun DialHome(settings: LauncherSettings) {
     LaunchedEffect(vm.homeResets) {
         if (vm.homeResets > 0) {
             pager.animateScrollToPage(0)
+            vm.orbitExpanded = true
             rotation.animateTo(0f, spring(0.7f, 300f))
         }
     }
@@ -115,40 +125,37 @@ fun DialHome(settings: LauncherSettings) {
     BoxWithConstraints(Modifier.fillMaxSize().background(DialTokens.bg)) {
         val w = maxWidth
         val h = maxHeight
-        val density = LocalDensity.current
-        val imagePx = with(density) { (w * 0.6f).roundToPx() }
-        val hub = rememberDialImage(settings.dialHub, imagePx)
-        val wedges = rememberWedgeImages(settings.dialWedges, settings.wedgeCount, imagePx / 2)
+        val hub = rememberHubImage(settings)
+        val wedges = rememberWedgeImages(settings)
 
         HorizontalPager(
             state = pager,
             flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = spring(0.8f, 400f)),
             modifier = Modifier.fillMaxSize(),
         ) { page ->
-            if (page == 0) DialPageOne(settings, clockAlpha = 1f - (pager.currentPageOffsetFraction.coerceAtLeast(0f) / 0.4f).coerceIn(0f, 1f))
-            else DialPageTwo(settings, pageCount = pager.pageCount, current = pager.currentPage)
+            if (page == 0) DialPageOne(settings, h, clockAlpha = 1f - (pager.currentPageOffsetFraction.coerceAtLeast(0f) / 0.4f).coerceIn(0f, 1f))
+            else DialPageTwo(settings, w, h, pageCount = pager.pageCount, current = pager.currentPage)
         }
 
-        // Shared-element dial: lerps between page-1 and page-2 bounds with the pager offset.
+        // Shared-element dial: keeps its size and slides between the page-1 and page-2 positions.
         val progress = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
-        val boxSize = lerp(w * 0.80f, w * 0.56f, progress)
-        val centerY = lerp(h * 0.55f, h * 0.585f, progress)
+        val centerY = lerp(h * DIAL_CENTER_P1, h * DIAL_CENTER_P2, progress)
+        val box = w * DIAL_BOX
         RadialDial(
             unitW = w,
-            boxSize = boxSize,
-            geometryScale = 1f - progress * (1f - 0.55f / 0.56f),
             orbitAlpha = 1f - progress,
             rotation = rotation,
+            orbitExpanded = vm.orbitExpanded,
+            onOrbitExpandedChange = { vm.orbitExpanded = it },
             wedgeCount = settings.wedgeCount,
-            hubImage = hub,
-            wedgeImages = wedges,
+            hub = hub,
+            wedges = wedges,
             orbit = orbit,
-            onHubTap = { vm.searchOpen = true },
-            onHubLongPress = { pick(ImageTarget.DialHub) },
+            onHubLongPress = { vm.searchOpen = true },
             onWedgeTap = { i -> wedgeApps.getOrNull(i)?.let { vm.launch(it, null, null) } ?: run { wedgeMenu = i } },
             onWedgeLongPress = { i -> wedgeMenu = i },
             onOrbitLongPress = { slot -> vm.editSlot = SlotTarget(SlotList.DIAL_ORBIT, slot) },
-            modifier = Modifier.offset(x = (w - boxSize) / 2, y = centerY - boxSize / 2),
+            modifier = Modifier.offset(x = (w - box) / 2, y = centerY - box / 2),
         )
     }
 
@@ -159,73 +166,78 @@ fun DialHome(settings: LauncherSettings) {
             hasImage = settings.dialWedges.getOrNull(index).orEmpty().isNotBlank(),
             onPickImage = { wedgeMenu = null; pick(ImageTarget.DialWedge(index)) },
             onClearImage = { wedgeMenu = null; vm.clearImage(ImageTarget.DialWedge(index)) },
+            onPickHub = { wedgeMenu = null; pick(ImageTarget.DialHub) },
             onAssignApp = { wedgeMenu = null; vm.editSlot = SlotTarget(SlotList.DIAL_WEDGES, index) },
             onDismiss = { wedgeMenu = null },
         )
     }
 }
 
+private const val DIAL_IMAGE_PX = 640
+
+/** Hub: the user's image, or the forest zoomed onto its lookout tower. */
 @Composable
-private fun rememberDialImage(path: String, px: Int): ImageBitmap? {
+fun rememberHubImage(settings: LauncherSettings): DialImage {
     val vm = LocalLauncher.current
-    val img by produceState(vm.images.cached(path, px, ImageTone.DUOTONE), path, px) {
-        value = if (path.isBlank()) null else vm.images.load(path, px, ImageTone.DUOTONE)
+    val path = settings.hubImage
+    val img by produceState(vm.images.cached(path, DIAL_IMAGE_PX, ImageTone.DUOTONE), path) {
+        value = vm.images.load(path, DIAL_IMAGE_PX, ImageTone.DUOTONE)
     }
-    return img
+    return if (settings.dialHub.isBlank()) DialImage(img, zoom = 0.55f, fx = 0.47f, fy = 0.2f) else DialImage(img)
 }
 
+/** Wedges: the user's images, or the two bundled images with each wedge zoomed onto a different region. */
 @Composable
-private fun rememberWedgeImages(paths: List<String>, count: Int, px: Int): List<ImageBitmap?> {
+fun rememberWedgeImages(settings: LauncherSettings): List<DialImage> {
     val vm = LocalLauncher.current
-    val list by produceState(List<ImageBitmap?>(count) { null }, paths, count, px) {
-        value = List(count) { i ->
-            val p = paths.getOrNull(i).orEmpty()
-            if (p.isBlank()) null else vm.images.load(p, px, ImageTone.DUOTONE)
-        }
+    val count = settings.wedgeCount
+    val paths = List(count) { settings.wedgeImage(it) }
+    val bitmaps by produceState(List<ImageBitmap?>(count) { null }, paths) {
+        value = paths.map { vm.images.load(it, DIAL_IMAGE_PX, ImageTone.DUOTONE) }
     }
-    return list
+    return List(count) { i ->
+        val custom = settings.dialWedges.getOrNull(i).orEmpty().isNotBlank()
+        if (custom) DialImage(bitmaps.getOrNull(i))
+        else DialImage(bitmaps.getOrNull(i), zoom = 0.42f, fx = (0.15f + i * 0.37f) % 1f, fy = 0.3f + (i * 0.23f) % 0.45f)
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DialPageOne(settings: LauncherSettings, clockAlpha: Float) {
+private fun DialPageOne(settings: LauncherSettings, h: Dp, clockAlpha: Float) {
     val vm = LocalLauncher.current
     val now by vm.now.collectAsState()
     val use24 = settings.uses24h(true)
     val hour = if (use24) now.hour else (now.hour % 12).let { if (it == 0) 12 else it }
     Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(top = 70.dp).alpha(clockAlpha),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        val clockStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 84.sp, color = DialTokens.peach)
+        Row(
+            Modifier.align(Alignment.TopCenter).padding(top = h * CLOCK_TOP).alpha(clockAlpha),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val clockStyle = TextStyle(fontFamily = Fonts.BigShoulders, fontWeight = FontWeight.Bold, fontSize = 54.sp, color = DialTokens.peach)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("%02d".format(hour), style = clockStyle)
-                Spacer(Modifier.width(10.dp))
-                Box(Modifier.size(3.dp, 14.dp).rotate(12f).clip(RoundedCornerShape(2.dp)).background(DialTokens.peach))
-                Spacer(Modifier.width(10.dp))
-                Text("%02d".format(now.minute), style = clockStyle)
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    "%02d/%02d ".format(now.dayOfMonth, now.monthValue),
-                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = DialTokens.peach),
-                    modifier = Modifier.alignByBaseline(),
-                )
-                Text(
-                    now.weekdayShort(),
-                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = DialTokens.peach),
-                    modifier = Modifier.alignByBaseline(),
-                )
-            }
+            Text("%02d".format(hour), style = clockStyle)
+            Spacer(Modifier.width(9.dp))
+            Box(Modifier.size(5.dp, 22.dp).rotate(14f).clip(RoundedCornerShape(2.dp)).background(DialTokens.peach))
+            Spacer(Modifier.width(9.dp))
+            Text("%02d".format(now.minute), style = clockStyle)
+        }
+        Row(Modifier.align(Alignment.TopCenter).padding(top = h * DATE_TOP).alpha(clockAlpha), verticalAlignment = Alignment.Bottom) {
+            Text(
+                "%02d/%02d ".format(now.dayOfMonth, now.monthValue),
+                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = DialTokens.peach),
+                modifier = Modifier.alignByBaseline(),
+            )
+            Text(
+                now.weekdayShort(),
+                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DialTokens.peach),
+                modifier = Modifier.alignByBaseline(),
+            )
         }
         Box(
             Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 40.dp)
-                .size(36.dp)
+                .align(Alignment.TopCenter)
+                .offset(y = h * BUTTON_CENTER - 16.dp)
+                .size(32.dp)
                 .clip(CircleShape)
                 .background(DialTokens.peachDim.copy(alpha = 0.85f))
                 .combinedClickable(onClick = { vm.drawerOpen = true }, onLongClick = { vm.settingsOpen = true }),
@@ -234,7 +246,7 @@ private fun DialPageOne(settings: LauncherSettings, clockAlpha: Float) {
 }
 
 @Composable
-private fun DialPageTwo(settings: LauncherSettings, pageCount: Int, current: Int) {
+private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int, current: Int) {
     val vm = LocalLauncher.current
     val apps by vm.apps.collectAsState()
     val favourites = remember(settings, apps) {
@@ -243,46 +255,48 @@ private fun DialPageTwo(settings: LauncherSettings, pageCount: Int, current: Int
         val spare = apps.filter { it.key !in used }.iterator()
         resolved.mapIndexed { i, app -> i to (app ?: if (spare.hasNext()) spare.next() else null) }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val cell = (maxWidth - 40.dp) / 5
-        val searchWidth = maxWidth - 72.dp
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(top = 24.dp, start = 20.dp, end = 20.dp)) {
+    Box(Modifier.fillMaxSize()) {
+        val cell = (w - 44.dp) / 5
+        Column(Modifier.fillMaxWidth().padding(top = h * GRID_TOP, start = 22.dp, end = 22.dp)) {
             favourites.chunked(5).take(4).forEach { row ->
                 Row {
                     row.forEach { (slot, app) ->
-                        Box(Modifier.width(cell).height(62.dp), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.width(cell).height(h * 0.07f), contentAlignment = Alignment.TopCenter) {
                             if (app != null) FavouriteIcon(app, cell) { vm.editSlot = SlotTarget(SlotList.DIAL_FAVOURITES, slot) }
                         }
                     }
                 }
             }
         }
+        // Short pill, left of centre, with the page dots above it (as in the video).
+        val pillW = w * 0.44f
+        val pillH = 44.dp
         Column(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 28.dp),
+            Modifier.offset(x = w * 0.11f, y = h * PILL_CENTER - pillH / 2 - 16.dp).width(pillW),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PageDots(pageCount, current)
             Spacer(Modifier.height(12.dp))
             Row(
                 Modifier
-                    .width(searchWidth)
-                    .height(44.dp)
+                    .fillMaxWidth()
+                    .height(pillH)
                     .clip(CircleShape)
                     .background(DialTokens.searchBg)
                     .clickable { vm.searchOpen = true }
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.Search, null, tint = DialTokens.peachDeep, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Rounded.Search, null, tint = DialTokens.peachDeep.copy(alpha = 0.7f), modifier = Modifier.size(13.dp))
+                Spacer(Modifier.width(6.dp))
                 Text(
                     "Search",
-                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 10.sp, color = DialTokens.peachDeep.copy(alpha = 0.7f)),
+                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 9.sp, color = DialTokens.peachDeep.copy(alpha = 0.6f)),
                     modifier = Modifier.weight(1f),
                 )
                 Icon(
-                    Icons.Rounded.MoreVert, "Launcher settings", tint = DialTokens.peachDeep,
-                    modifier = Modifier.size(18.dp).clip(CircleShape).clickable { vm.settingsOpen = true },
+                    Icons.Rounded.MoreVert, "Launcher settings", tint = DialTokens.peachDeep.copy(alpha = 0.7f),
+                    modifier = Modifier.size(14.dp).clip(CircleShape).clickable { vm.settingsOpen = true },
                 )
             }
         }
@@ -292,10 +306,10 @@ private fun DialPageTwo(settings: LauncherSettings, pageCount: Int, current: Int
 @Composable
 private fun FavouriteIcon(app: AppEntry, cell: Dp, onLongClick: () -> Unit) {
     AppIconButton(
-        app, glyphSize = 19.dp, tint = DialTokens.peachDeep,
-        disc = DialTokens.peach, discSize = 34.dp,
+        app, glyphSize = 16.dp, tint = DialTokens.peachDeep,
+        disc = DialTokens.peach, discSize = 28.dp,
         label = app.label,
-        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 8.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
+        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 7.5.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
         labelWidth = cell - 6.dp,
         onLongClick = onLongClick,
     )
@@ -323,6 +337,7 @@ private fun WedgeMenuSheet(
     hasImage: Boolean,
     onPickImage: () -> Unit,
     onClearImage: () -> Unit,
+    onPickHub: () -> Unit,
     onAssignApp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -333,6 +348,7 @@ private fun WedgeMenuSheet(
             Spacer(Modifier.height(8.dp))
             MenuRow(Icons.Outlined.Image, if (hasImage) "Change image" else "Choose image", body, onPickImage)
             if (hasImage) MenuRow(Icons.Outlined.ImageNotSupported, "Remove image", body, onClearImage)
+            MenuRow(Icons.Outlined.Image, "Change centre image", body, onPickHub)
             MenuRow(Icons.Outlined.Apps, if (assigned != null) "Tap opens ${assigned.label} · change" else "Open an app on tap", body, onAssignApp)
             Spacer(Modifier.height(16.dp))
         }

@@ -109,7 +109,7 @@ fun MonolithHome(settings: LauncherSettings) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screenH = maxHeight
         if (!settings.useSystemWallpaper) {
-            UserImageBackground(settings.monolithWallpaper, ImageTone.MUTED) { MonolithPlaceholder() }
+            UserImageBackground(settings.monolithImage, ImageTone.MUTED) { MonolithPlaceholder() }
         }
 
         // Top block: 2-page pager (welcome / music) over the light sky, no dots.

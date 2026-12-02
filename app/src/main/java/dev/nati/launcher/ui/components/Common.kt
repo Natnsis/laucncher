@@ -50,6 +50,22 @@ import dev.nati.launcher.data.AppEntry
 import dev.nati.launcher.ui.LauncherViewModel
 import java.time.LocalDateTime
 
+/** Width of the phone in the reference videos; every themed screen is laid out in these units. */
+const val REFERENCE_WIDTH_DP = 411f
+
+/**
+ * Rescales dp/sp so the screen is always [REFERENCE_WIDTH_DP] wide. Every element keeps the same size
+ * relative to the screen as in the reference videos, on any phone and regardless of the system font size.
+ */
+@Composable
+fun ReferenceScale(content: @Composable () -> Unit) {
+    val config = androidx.compose.ui.platform.LocalConfiguration.current
+    val density = LocalDensity.current
+    val factor = config.screenWidthDp / REFERENCE_WIDTH_DP
+    val scaled = remember(density.density, factor) { androidx.compose.ui.unit.Density(density.density * factor, fontScale = 1f) }
+    androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides scaled, content = content)
+}
+
 val LocalLauncher = staticCompositionLocalOf<LauncherViewModel> { error("LauncherViewModel not provided") }
 
 /** True when the system "Remove animations" setting is on: snap instead of animate, stop particles. */

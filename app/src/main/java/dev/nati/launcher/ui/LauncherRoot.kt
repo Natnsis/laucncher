@@ -48,6 +48,8 @@ import dev.nati.launcher.ui.components.HomeMenuSheet
 import dev.nati.launcher.ui.components.LocalLauncher
 import dev.nati.launcher.ui.components.LocalReduceMotion
 import dev.nati.launcher.ui.components.OverlayColors
+import dev.nati.launcher.ui.components.ReferenceScale
+import dev.nati.launcher.system.SystemActions
 import dev.nati.launcher.ui.components.SearchOverlay
 import dev.nati.launcher.ui.components.rememberReduceMotion
 import dev.nati.launcher.ui.dial.DialDrawer
@@ -151,10 +153,12 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
                     onLongPress = { vm.homeMenuOpen = true },
                 ),
         ) {
-            when (theme) {
-                ThemeId.MONOLITH -> MonolithHome(settings)
-                ThemeId.MIST -> MistHome(settings)
-                ThemeId.DIAL -> DialHome(settings)
+            ReferenceScale {
+                when (theme) {
+                    ThemeId.MONOLITH -> MonolithHome(settings)
+                    ThemeId.MIST -> MistHome(settings)
+                    ThemeId.DIAL -> DialHome(settings)
+                }
             }
         }
 
@@ -165,10 +169,12 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
             exit = slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { (it * 0.12f).toInt() } +
                 fadeOut(tween(220, easing = FastOutSlowInEasing)),
         ) {
-            when (theme) {
-                ThemeId.MONOLITH -> MonolithDrawer(onClose = { vm.drawerOpen = false })
-                ThemeId.MIST -> MistDrawer(onClose = { vm.drawerOpen = false })
-                ThemeId.DIAL -> DialDrawer(onClose = { vm.drawerOpen = false })
+            ReferenceScale {
+                when (theme) {
+                    ThemeId.MONOLITH -> MonolithDrawer(onClose = { vm.drawerOpen = false })
+                    ThemeId.MIST -> MistDrawer(onClose = { vm.drawerOpen = false })
+                    ThemeId.DIAL -> DialDrawer(onClose = { vm.drawerOpen = false })
+                }
             }
         }
 
@@ -185,7 +191,21 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
         }
 
         AnimatedVisibility(visible = vm.ambientVisible, enter = fadeIn(tween(600)), exit = fadeOut(tween(200))) {
-            AmbientScreen(settings, modifier = Modifier.fillMaxSize())
+            ReferenceScale { AmbientScreen(settings, modifier = Modifier.fillMaxSize()) }
+        }
+
+        // Locking fades the screen to black first, like the reference video, then locks.
+        val lockFade = remember { Animatable(0f) }
+        LaunchedEffect(vm.lockRequests) {
+            if (vm.lockRequests == 0) return@LaunchedEffect
+            if (!SystemActions.isLockServiceEnabled()) { SystemActions.lockScreen(context); return@LaunchedEffect }
+            lockFade.animateTo(1f, tween(if (reduceMotion) 0 else 380, easing = FastOutSlowInEasing))
+            delay(60)
+            SystemActions.lockScreen(context)
+        }
+        LaunchedEffect(vm.returns) { lockFade.snapTo(0f) }
+        if (lockFade.value > 0f) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = lockFade.value }.background(Color.Black))
         }
 
         vm.editSlot?.let { EditSlotSheet(it, onDismiss = { vm.editSlot = null }) }
