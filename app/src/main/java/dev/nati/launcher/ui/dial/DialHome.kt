@@ -162,6 +162,7 @@ fun DialHome(settings: LauncherSettings) {
             onWedgeTap = { i -> wedgeApps.getOrNull(i)?.let { vm.launch(it, null, null) } ?: run { wedgeMenu = i } },
             onWedgeLongPress = { i -> wedgeMenu = i },
             onOrbitLongPress = { slot -> vm.editSlot = SlotTarget(SlotList.DIAL_ORBIT, slot) },
+            onTouchDown = { vm.wheelTouched = it },
             modifier = Modifier.offset(x = (w - box) / 2, y = centerY - box / 2),
         )
     }

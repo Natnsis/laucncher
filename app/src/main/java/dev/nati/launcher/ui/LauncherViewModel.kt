@@ -74,6 +74,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     var visible by mutableStateOf(true)
     /** Dial: whether the icon orbit is out (tap the hub to retract it). */
     var orbitExpanded by mutableStateOf(true)
+    /** Set by the dial on every touch-down: true when the gesture began on the wheel, so home swipes ignore it. */
+    var wheelTouched = false
 
     /** Bumped whenever HOME is pressed while already home; themes reset pagers and the dial on change. */
     var homeResets by mutableIntStateOf(0)

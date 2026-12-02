@@ -65,12 +65,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** Geometry as fractions of the screen width W, measured from the v3 reference video. */
-const val HUB_R = 0.16f
-const val WEDGE_OUTER_R = 0.33f
-const val ORBIT_R = 0.375f
-const val ARC_R = 0.455f
+const val HUB_R = 0.172f
+const val WEDGE_OUTER_R = 0.355f
+const val ORBIT_R = 0.405f
+const val ARC_R = 0.478f
 /** Square box the dial draws in (fraction of W): arcs plus a little margin. */
-const val DIAL_BOX = 0.96f
+const val DIAL_BOX = 0.99f
 
 class OrbitSlot(val slotIndex: Int, val app: AppEntry)
 
@@ -97,6 +97,7 @@ fun RadialDial(
     onWedgeTap: (Int) -> Unit,
     onWedgeLongPress: (Int) -> Unit,
     onOrbitLongPress: (Int) -> Unit,
+    onTouchDown: (onWheel: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
@@ -114,7 +115,7 @@ fun RadialDial(
     val step = 360f / orbitCount
     val wPx = with(density) { unitW.toPx() }
     val boxSize = unitW * DIAL_BOX
-    val iconDisc = 33.dp
+    val iconDisc = 35.dp
 
     val currentStep by rememberUpdatedState(step)
     val currentWedgeTap by rememberUpdatedState(onWedgeTap)
@@ -123,6 +124,7 @@ fun RadialDial(
     val currentWedgeCount by rememberUpdatedState(wedgeCount)
     val currentExpanded by rememberUpdatedState(orbitExpanded)
     val currentExpandedChange by rememberUpdatedState(onOrbitExpandedChange)
+    val currentTouchDown by rememberUpdatedState(onTouchDown)
 
     suspend fun snapToSlot() {
         val s = currentStep
@@ -183,7 +185,9 @@ fun RadialDial(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val center = Offset(size.width / 2f, size.height / 2f)
                     // Only the wheel and its orbit spin; swipes outside it page the home screen.
-                    if ((down.position - center).getDistance() > ORBIT_R * wPx + 22.dp.toPx()) return@awaitEachGesture
+                    val onWheel = (down.position - center).getDistance() <= ORBIT_R * wPx + 22.dp.toPx()
+                    currentTouchDown(onWheel)
+                    if (!onWheel) return@awaitEachGesture
                     val start = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                         ?: return@awaitEachGesture
                     // Spinning a retracted wheel brings the icons back out, as in the video.
@@ -204,10 +208,10 @@ fun RadialDial(
                         scope.launch { rotation.snapTo(accum) }
                         change.consume()
                     }
-                    val velocity = tracker.calculateVelocity().coerceIn(-2600f, 2600f)
+                    val velocity = (tracker.calculateVelocity() * 1.4f).coerceIn(-6000f, 6000f)
                     scope.launch {
                         if (!reduceMotion && abs(velocity) > 40f) {
-                            rotation.animateDecay(velocity, exponentialDecay(frictionMultiplier = 1.6f)) { spinVelocity = this.velocity }
+                            rotation.animateDecay(velocity, exponentialDecay(frictionMultiplier = 0.28f)) { spinVelocity = this.velocity }
                         }
                         snapToSlot()
                     }
@@ -272,6 +276,24 @@ fun RadialDial(
                     drawCircle(DialTokens.bg, HUB_R * wPx, Offset.Zero, style = Stroke(gap * 1.2f))
                 }
             }
+            // Glass ring: while spinning, the orbit band turns into a translucent ring with bright
+            // rims (the video's glassy edge), fading in and out with the spin speed.
+            val glass = if (reduceMotion) 0f else ((speed - 120f) / 900f).coerceIn(0f, 1f) * orbitAlpha
+            if (glass > 0f) {
+                val discR = iconDisc.toPx() / 2f
+                val inner = WEDGE_OUTER_R * wPx + 3.dp.toPx()
+                val outer = orbitRadius() + discR + 3.dp.toPx()
+                val mid = (inner + outer) / 2f
+                drawCircle(DialTokens.peach, mid, c, alpha = 0.07f * glass, style = Stroke(outer - inner))
+                drawCircle(
+                    androidx.compose.ui.graphics.Brush.sweepGradient(
+                        listOf(Color.White.copy(alpha = 0.55f), DialTokens.peach.copy(alpha = 0.15f), Color.White.copy(alpha = 0.5f), DialTokens.peach.copy(alpha = 0.15f), Color.White.copy(alpha = 0.55f)),
+                        c,
+                    ),
+                    outer, c, alpha = glass, style = Stroke(1.6.dp.toPx()),
+                )
+                drawCircle(DialTokens.peach, inner, c, alpha = 0.4f * glass, style = Stroke(1.dp.toPx()))
+            }
             // Motion blur: while spinning fast, each icon smears into trailing copies; at top speed
             // they read as a continuous ring like the reference.
             val visible = orbitAlpha * orbitOut.value.coerceAtLeast(0.15f)
@@ -318,7 +340,7 @@ fun RadialDial(
                         },
                 ) {
                     AppIconButton(
-                        slot.app, glyphSize = 19.dp, tint = DialTokens.peachDeep,
+                        slot.app, glyphSize = 20.dp, tint = DialTokens.peachDeep,
                         disc = DialTokens.peach, discSize = iconDisc,
                         onLongClick = { onOrbitLongPress(slot.slotIndex) },
                     )

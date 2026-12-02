@@ -147,8 +147,8 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
                     alpha = (1f - drawerProgress) * returnAnim.value
                 }
                 .homeGestures(
-                    onSwipeUp = { vm.perform(current.swipeUp, context) },
-                    onSwipeDown = { vm.perform(current.swipeDown, context) },
+                    onSwipeUp = { if (!vm.wheelTouched) vm.perform(current.swipeUp, context) },
+                    onSwipeDown = { if (!vm.wheelTouched) vm.perform(current.swipeDown, context) },
                     onDoubleTap = { vm.perform(current.doubleTap, context) },
                     onLongPress = { vm.homeMenuOpen = true },
                 ),
