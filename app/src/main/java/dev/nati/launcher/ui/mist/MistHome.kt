@@ -46,6 +46,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -125,7 +127,7 @@ fun MistHome(settings: LauncherSettings) {
                 state = topPager,
                 flingBehavior = PagerDefaults.flingBehavior(topPager, snapAnimationSpec = PageSpring),
                 verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth().height(112.dp),
+                modifier = Modifier.fillMaxWidth().height(150.dp),
             ) { page ->
                 Box(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
                     if (page == 0) MistMusicPage() else WeatherPage(settings)
@@ -142,7 +144,7 @@ fun MistHome(settings: LauncherSettings) {
                 state = infoPager,
                 flingBehavior = PagerDefaults.flingBehavior(infoPager, snapAnimationSpec = PageSpring),
                 verticalAlignment = Alignment.Bottom,
-                modifier = Modifier.fillMaxWidth().height(150.dp),
+                modifier = Modifier.fillMaxWidth().height(210.dp),
             ) { page ->
                 Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.BottomStart) {
                     when (page) {
@@ -154,10 +156,10 @@ fun MistHome(settings: LauncherSettings) {
             }
             Spacer(Modifier.height(8.dp))
             Dots(infoPager)
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(20.dp))
             MistDock(settings, Modifier.padding(horizontal = 24.dp))
-            Spacer(Modifier.height(16.dp))
-            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(50.dp)) {
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(58.dp)) {
                 SearchPill(onOpenSearch = { vm.searchOpen = true }, onArrow = { SystemActions.webSearch(context, "") })
             }
         }
@@ -168,7 +170,7 @@ fun MistHome(settings: LauncherSettings) {
 private fun Dots(state: PagerState, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(state.pageCount) { i ->
-            Box(Modifier.size(4.dp).clip(CircleShape).background(Color.White.copy(alpha = if (state.currentPage == i) 1f else 0.4f)))
+            Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White.copy(alpha = if (state.currentPage == i) 1f else 0.4f)))
         }
     }
 }
@@ -186,10 +188,20 @@ private fun MistMusicPage() {
                 onClick = { if (media.hasAccess) vm.playPause() else SystemActions.openNotificationAccess(context) },
                 onLongClick = { vm.openPlayer() },
             )
-            Spacer(Modifier.width(12.dp))
-            ZigZagWave(Color.White, playing = media.isPlaying, strokeWidth = 1.5.dp)
+            Spacer(Modifier.width(14.dp))
+            // The wave is drawn at 160x56dp; v2 shows it ~1.35x larger.
+            Box(Modifier.size(216.dp, 76.dp)) {
+                ZigZagWave(
+                    Color.White, playing = media.isPlaying, strokeWidth = 1.5.dp,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = 1.35f
+                        scaleY = 1.35f
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    },
+                )
+            }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         TrackText(media, Color.White, Color.White.copy(alpha = 0.6f))
     }
 }
@@ -201,32 +213,32 @@ private fun WeatherPage(settings: LauncherSettings) {
     val weather by vm.weather.collectAsState()
     val battery by vm.battery.collectAsState()
     Column {
-        Text("Good ${greetingFor(now.hour).lowercase()} ;", style = poppins(8f, Color.White.copy(alpha = 0.7f)))
-        Text("${now.weekdayName()}, ${now.dayOfMonth} ${now.monthName()}", style = poppins(14f, weight = FontWeight.SemiBold))
+        Text("Good ${greetingFor(now.hour).lowercase()} ;", style = poppins(11f, Color.White.copy(alpha = 0.7f)))
+        Text("${now.weekdayName()}, ${now.dayOfMonth} ${now.monthName()}", style = poppins(18f, weight = FontWeight.SemiBold))
         Spacer(Modifier.height(4.dp))
         val w = weather
         if (w != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 WeatherGlyph(w.code, w.isDay)
                 Spacer(Modifier.width(6.dp))
-                Text(formatTempShort(w.tempC, settings.fahrenheit), style = poppins(24f, weight = FontWeight.Medium))
+                Text(formatTempShort(w.tempC, settings.fahrenheit), style = poppins(32f, weight = FontWeight.Medium))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "${w.condition} today, wind ${Math.round(w.windKmh)} km/h, humidity ${w.humidity}%",
-                    style = poppins(7f, Color.White.copy(alpha = 0.7f)),
+                    style = poppins(10f, Color.White.copy(alpha = 0.7f)),
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         } else {
-            Text("Weather unavailable · set a city in settings", style = poppins(7f, Color.White.copy(alpha = 0.7f)))
+            Text("Weather unavailable · set a city in settings", style = poppins(10f, Color.White.copy(alpha = 0.7f)))
         }
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(22.dp, 8.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
+            Box(Modifier.size(30.dp, 11.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(battery.level / 100f).clip(CircleShape).background(Color.White))
             }
             Spacer(Modifier.width(6.dp))
-            Text("Battery left ${battery.level}%", style = poppins(7f))
+            Text("Battery left ${battery.level}%", style = poppins(10f))
         }
     }
 }
@@ -238,16 +250,16 @@ private fun HaveAGoodPage(settings: LauncherSettings, revealKey: Boolean) {
     val weather by vm.weather.collectAsState()
     val use24 = settings.uses24h(false)
     Column {
-        Text("${now.monthShort().uppercase()}.${now.dayOfMonth}", style = poppins(7f, weight = FontWeight.Bold, spacing = 2f))
+        Text("${now.monthShort().uppercase()}.${now.dayOfMonth}", style = poppins(10f, weight = FontWeight.Bold, spacing = 2f))
         Spacer(Modifier.height(6.dp))
         Box {
             Text(
                 "Have a good",
-                style = TextStyle(fontFamily = Fonts.Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, color = Color.White),
+                style = TextStyle(fontFamily = Fonts.Montserrat, fontWeight = FontWeight.ExtraBold, fontSize = 32.sp, color = Color.White),
             )
             ScriptText(
-                now.weekdayName(), MistTokens.accentRed, 30.sp, revealKey = revealKey,
-                modifier = Modifier.offset(x = (-4).dp, y = 10.dp).rotate(-4f),
+                now.weekdayName(), MistTokens.accentRed, 40.sp, revealKey = revealKey,
+                modifier = Modifier.offset(x = (-5).dp, y = 14.dp).rotate(-4f),
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -258,11 +270,11 @@ private fun HaveAGoodPage(settings: LauncherSettings, revealKey: Boolean) {
         } else {
             "Weather is unavailable right now. Allow location or set a city in launcher settings."
         }
-        Text(para, style = poppins(7.5f, MistTokens.inkSoft.copy(alpha = 0.85f), lineHeight = 11f), maxLines = 3, modifier = Modifier.fillMaxWidth(0.85f))
+        Text(para, style = poppins(10f, MistTokens.inkSoft.copy(alpha = 0.85f), lineHeight = 14f), maxLines = 3, modifier = Modifier.fillMaxWidth(0.85f))
         Spacer(Modifier.height(6.dp))
         Text(
             if (use24) now.clock(true) else "${now.clock(false)} | ${now.amPm()}",
-            style = poppins(7f, weight = FontWeight.Bold),
+            style = poppins(10f, weight = FontWeight.Bold),
         )
     }
 }
@@ -274,11 +286,17 @@ private fun SeasonPage(settings: LauncherSettings, revealKey: Boolean) {
     val now by vm.now.collectAsState()
     val weather by vm.weather.collectAsState()
     val apps by vm.apps.collectAsState()
-    val shortcuts = remember(settings, apps) { vm.resolveSlots(SlotList.MIST_SHORTCUTS, settings, apps) }
+    // Uninstalled shortcut apps are replaced by the last apps in the list (the docks take the first ones).
+    val shortcuts = remember(settings, apps) {
+        val resolved = vm.resolveSlots(SlotList.MIST_SHORTCUTS, settings, apps)
+        val used = resolved.filterNotNull().map { it.key }.toSet()
+        val spare = apps.filter { it.key !in used }.asReversed().iterator()
+        resolved.map { it ?: if (spare.hasNext()) spare.next() else null }
+    }
     Column {
-        Text("It's", style = poppins(7f))
+        Text("It's", style = poppins(10f))
         Box {
-            ScriptText(season(now, settings.southernHemisphere), Color.White, 34.sp, revealKey = revealKey, family = Fonts.Allison)
+            ScriptText(season(now, settings.southernHemisphere), Color.White, 46.sp, revealKey = revealKey, family = Fonts.Allison)
             Canvas(Modifier.matchParentSize()) {
                 // Underline flourish: a long shallow swash under the word.
                 val p = Path().apply {
@@ -291,36 +309,36 @@ private fun SeasonPage(settings: LauncherSettings, revealKey: Boolean) {
         val place = weather?.let { w -> listOf(w.city, w.condition).filter { it.isNotBlank() }.joinToString(", ") }
         Text(
             "${now.weekdayName()}, ${now.dayOfMonth} ${now.monthShort()}" + (place?.let { " | $it" } ?: ""),
-            style = poppins(7f),
+            style = poppins(10f),
         )
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             shortcuts.forEachIndexed { i, app ->
                 if (app != null) {
                     AppIconButton(
-                        app, glyphSize = 16.dp, tint = Color(0xFF444444).copy(alpha = 0.85f),
-                        disc = Color.White, discSize = 28.dp,
+                        app, glyphSize = 22.dp, tint = Color(0xFF444444).copy(alpha = 0.85f),
+                        disc = Color.White, discSize = 40.dp,
                         onLongClick = { vm.editSlot = SlotTarget(SlotList.MIST_SHORTCUTS, i) },
                     )
                 } else {
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f))) {
-                        EmptySlot(28.dp, Color.Black, onAssign = { vm.editSlot = SlotTarget(SlotList.MIST_SHORTCUTS, i) })
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.85f))) {
+                        EmptySlot(40.dp, Color.Black, onAssign = { vm.editSlot = SlotTarget(SlotList.MIST_SHORTCUTS, i) })
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
             }
             Box(
-                Modifier.size(58.dp, 24.dp).clip(CircleShape).background(MistTokens.accentOrange).clickable { SystemActions.openClock(context) },
+                Modifier.size(84.dp, 34.dp).clip(CircleShape).background(MistTokens.accentOrange).clickable { SystemActions.openClock(context) },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(now.clock(settings.uses24h(false)), style = poppins(8f, weight = FontWeight.Medium))
+                Text(now.clock(settings.uses24h(false)), style = poppins(12f, weight = FontWeight.Medium))
             }
         }
         Spacer(Modifier.height(6.dp))
         Row(Modifier.clickable { SystemActions.openAssistant(context) }, verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Search, null, tint = Color.White, modifier = Modifier.size(9.dp))
-            Spacer(Modifier.width(3.dp))
-            Text("Google Now", style = poppins(7f))
+            Icon(Icons.Rounded.Search, null, tint = Color.White, modifier = Modifier.size(13.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Google Now", style = poppins(10f))
         }
     }
 }
@@ -355,7 +373,7 @@ private fun NextEventPage() {
                 )
             }
             !vm.calendarPermitted() -> {
-                Text("Next event", style = poppins(14f, weight = FontWeight.SemiBold))
+                Text("Next event", style = poppins(18f, weight = FontWeight.SemiBold))
                 Text(
                     "Tap here to allow calendar access",
                     style = poppins(8f, Color.White.copy(alpha = 0.7f)),
@@ -363,7 +381,7 @@ private fun NextEventPage() {
                 )
             }
             else -> {
-                Text("No upcoming events", style = poppins(14f, weight = FontWeight.SemiBold))
+                Text("No upcoming events", style = poppins(18f, weight = FontWeight.SemiBold))
                 Text("Nothing in the next 7 days", style = poppins(8f, Color.White.copy(alpha = 0.7f)))
             }
         }
@@ -374,7 +392,13 @@ private fun NextEventPage() {
 private fun MistDock(settings: LauncherSettings, modifier: Modifier) {
     val vm = LocalLauncher.current
     val apps by vm.apps.collectAsState()
-    val slots = remember(settings, apps) { vm.resolveSlots(SlotList.MIST_DOCK, settings, apps) }
+    // Empty / uninstalled slots borrow other apps so the dock always shows all six, like v2.
+    val slots = remember(settings, apps) {
+        val resolved = vm.resolveSlots(SlotList.MIST_DOCK, settings, apps)
+        val used = resolved.filterNotNull().map { it.key }.toSet()
+        val spare = apps.filter { it.key !in used }.iterator()
+        resolved.map { it ?: if (spare.hasNext()) spare.next() else null }
+    }
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         slots.forEachIndexed { i, app ->
             if (app != null) {

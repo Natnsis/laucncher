@@ -37,7 +37,7 @@ fun MusicCircleButton(
     }
     Box(
         modifier
-            .size(40.dp)
+            .size(56.dp)
             .clip(CircleShape)
             .background(fill as Color)
             .border((ringWidth as Float).dp, ring as Color, CircleShape)
@@ -48,7 +48,7 @@ fun MusicCircleButton(
             if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             contentDescription = if (playing) "Pause" else "Play",
             tint = icon as Color,
-            modifier = Modifier.size(if (style == MusicButtonStyle.GLASS) 16.dp else 14.dp),
+            modifier = Modifier.size(if (style == MusicButtonStyle.GLASS) 22.dp else 20.dp),
         )
     }
 }

@@ -254,8 +254,8 @@ private fun MusicBlock() {
 fun TrackText(media: MediaState, ink: Color, muted: Color) {
     val vm = LocalLauncher.current
     val context = LocalContext.current
-    val title = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, color = ink)
-    val sub = TextStyle(fontFamily = Fonts.Poppins, fontSize = 8.sp, color = muted)
+    val title = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = ink)
+    val sub = TextStyle(fontFamily = Fonts.Poppins, fontSize = 10.sp, color = muted)
     when {
         !media.hasAccess -> Column(Modifier.clickable { SystemActions.openNotificationAccess(context) }) {
             Text("Music controls are off", style = title)
