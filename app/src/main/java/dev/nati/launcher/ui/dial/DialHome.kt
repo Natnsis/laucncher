@@ -79,7 +79,7 @@ import dev.nati.launcher.ui.theme.Fonts
 private const val CLOCK_CENTER = 0.23f
 private const val DATE_CENTER = 0.318f
 private const val DIAL_CENTER_P1 = 0.57f
-private const val DIAL_CENTER_P2 = 0.6f
+private const val DIAL_CENTER_P2 = 0.665f
 private const val BUTTON_CENTER = 0.86f
 private const val GRID_TOP = 0.07f
 private const val PILL_CENTER = 0.9f
@@ -264,12 +264,12 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
         resolved.mapIndexed { i, app -> i to (app ?: if (spare.hasNext()) spare.next() else null) }
     }
     Box(Modifier.fillMaxSize()) {
-        val cell = (w - 44.dp) / 5
-        Column(Modifier.fillMaxWidth().padding(top = h * GRID_TOP, start = 22.dp, end = 22.dp)) {
+        val cell = (w - 28.dp) / 5
+        Column(Modifier.fillMaxWidth().padding(top = h * GRID_TOP, start = 14.dp, end = 14.dp)) {
             favourites.chunked(5).take(4).forEach { row ->
                 Row {
                     row.forEach { (slot, app) ->
-                        Box(Modifier.width(cell).height(w * 0.215f), contentAlignment = Alignment.TopCenter) {
+                        Box(Modifier.width(cell).height(w * 0.245f), contentAlignment = Alignment.TopCenter) {
                             if (app != null) FavouriteIcon(app, cell) { vm.editSlot = SlotTarget(SlotList.DIAL_FAVOURITES, slot) }
                         }
                     }
@@ -314,10 +314,10 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
 @Composable
 private fun FavouriteIcon(app: AppEntry, cell: Dp, onLongClick: () -> Unit) {
     AppIconButton(
-        app, glyphSize = 30.dp, tint = DialTokens.peach,
-        disc = DialTokens.iconDisc, discSize = 54.dp,
+        app, glyphSize = 36.dp, tint = DialTokens.peach,
+        disc = DialTokens.iconDisc, discSize = 64.dp,
         label = app.label,
-        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 11.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
+        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
         labelWidth = cell - 6.dp,
         onLongClick = onLongClick,
     )
@@ -382,13 +382,13 @@ fun DialDrawer(onClose: () -> Unit) {
             background = DialTokens.bg,
             ink = DialTokens.peach,
             columns = 5,
-            glyphSize = 30.dp,
-            labelSize = 11.sp,
+            glyphSize = 36.dp,
+            labelSize = 12.sp,
             labelFont = Fonts.SairaCondensed,
             disc = DialTokens.iconDisc,
-            discSize = 54.dp,
+            discSize = 64.dp,
             glyphTint = DialTokens.peach,
-            rowHeight = 94.dp,
+            rowHeight = 106.dp,
         ),
         onClose,
     )
