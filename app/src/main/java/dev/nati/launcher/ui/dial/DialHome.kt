@@ -264,9 +264,9 @@ private fun DialPageTwo(settings: LauncherSettings, w: Dp, h: Dp, pageCount: Int
         resolved.mapIndexed { i, app -> i to (app ?: if (spare.hasNext()) spare.next() else null) }
     }
     Box(Modifier.fillMaxSize()) {
-        val cell = (w - 28.dp) / 5
+        val cell = (w - 28.dp) / 4
         Column(Modifier.fillMaxWidth().padding(top = h * GRID_TOP, start = 14.dp, end = 14.dp)) {
-            favourites.chunked(5).take(4).forEach { row ->
+            favourites.chunked(4).take(4).forEach { row ->
                 Row {
                     row.forEach { (slot, app) ->
                         Box(Modifier.width(cell).height(w * 0.245f), contentAlignment = Alignment.TopCenter) {
@@ -381,7 +381,7 @@ fun DialDrawer(onClose: () -> Unit) {
         GridDrawerStyle(
             background = DialTokens.bg,
             ink = DialTokens.peach,
-            columns = 5,
+            columns = 4,
             glyphSize = 36.dp,
             labelSize = 12.sp,
             labelFont = Fonts.SairaCondensed,
