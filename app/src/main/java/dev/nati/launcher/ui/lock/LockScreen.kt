@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -78,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import dev.nati.launcher.container
 import dev.nati.launcher.data.ClockStyle
 import dev.nati.launcher.data.LauncherSettings
+import dev.nati.launcher.system.FingerprintSensor
 import dev.nati.launcher.ui.components.ClockFace
 import dev.nati.launcher.ui.components.LocalLauncher
 import dev.nati.launcher.ui.components.NativeAppIcon
@@ -94,8 +97,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-// Vertical centres as fractions of the screen height. The band around FINGER_CENTER stays empty so an
-// under-display fingerprint sensor is never covered.
+// Vertical centres as fractions of the screen height; the top block and the media / weather rows also move
+// out of the way of the camera cutout and the fingerprint sensor.
 private const val LOCK_ICON = 0.07f
 private const val DATE = 0.112f
 private const val CLOCK = 0.275f
@@ -104,7 +107,7 @@ private const val WIDGETS = 0.522f
 private const val NOTICE_ICONS = 0.596f
 private const val WEATHER = 0.68f
 private const val MEDIA = 0.772f
-const val FINGER_CENTER = 0.868f
+private const val SHORTCUTS = 0.868f
 
 /** How much larger than on home each face is drawn here; Tall is also stretched for its poster look. */
 private fun lockScale(style: ClockStyle) = when (style) {
@@ -128,6 +131,10 @@ fun LockScreen(settings: LauncherSettings, onUnlock: () -> Unit, onFingerprint: 
     val density = LocalDensity.current
     val unlockAt = with(density) { 110.dp.toPx() }
 
+    val context = LocalContext.current
+    val sensor = remember { FingerprintSensor.locate(context) }
+    // A punch-hole or notch pushes the top block down so nothing sits under the camera.
+    val cutoutTop = with(density) { WindowInsets.displayCutout.getTop(this).toDp() }
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -147,6 +154,11 @@ fun LockScreen(settings: LauncherSettings, onUnlock: () -> Unit, onFingerprint: 
             },
     ) {
         val h = maxHeight
+        val topShift = (cutoutTop + 22.dp - h * LOCK_ICON).coerceAtLeast(0.dp)
+        // If the sensor sits high, the music pill and weather move above it instead of under the finger.
+        val sensorTop = sensor?.let { with(density) { (it.y - it.radius).toDp() } - 40.dp } ?: h
+        val mediaY = minOf(h * MEDIA, sensorTop)
+        val weatherY = minOf(h * WEATHER, mediaY - 92.dp)
         DialWallpaper(settings.wallpaper)
         val progress = (-lift.value / (unlockAt * 1.6f)).coerceIn(0f, 1f)
         Box(
@@ -157,12 +169,12 @@ fun LockScreen(settings: LauncherSettings, onUnlock: () -> Unit, onFingerprint: 
         ) {
             Icon(
                 Icons.Rounded.Lock, null, tint = ink,
-                modifier = Modifier.align(Alignment.TopCenter).centerAtY(h * LOCK_ICON).size(22.dp),
+                modifier = Modifier.align(Alignment.TopCenter).centerAtY(h * LOCK_ICON + topShift).size(22.dp),
             )
             Text(
                 "${now.weekdayName()}, ${now.monthName()} ${now.dayOfMonth}",
                 style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, color = ink),
-                modifier = Modifier.align(Alignment.TopCenter).centerAtY(h * DATE),
+                modifier = Modifier.align(Alignment.TopCenter).centerAtY(h * DATE + topShift),
             )
             val use24 = settings.uses24h(true)
             val hour = if (use24) now.hour else (now.hour % 12).let { if (it == 0) 12 else it }
@@ -174,27 +186,30 @@ fun LockScreen(settings: LauncherSettings, onUnlock: () -> Unit, onFingerprint: 
                 scale = lockScale(settings.clockStyle),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .centerAtY(h * CLOCK)
+                    .centerAtY(h * CLOCK + topShift)
                     .graphicsLayer { if (tall) scaleY = 1.25f },
             )
             Notices(Modifier.align(Alignment.TopCenter), h)
             Widgets(settings, Modifier.align(Alignment.TopCenter).centerAtY(h * WIDGETS))
-            WeatherBlock(Modifier.align(Alignment.TopStart).centerAtY(h * WEATHER).padding(horizontal = 28.dp).fillMaxWidth())
-            MediaPill(Modifier.align(Alignment.TopCenter).centerAtY(h * MEDIA))
+            WeatherBlock(Modifier.align(Alignment.TopStart).centerAtY(weatherY).padding(horizontal = 28.dp).fillMaxWidth())
+            MediaPill(Modifier.align(Alignment.TopCenter).centerAtY(mediaY))
 
-            // Bottom row: torch · fingerprint mark (left clear for the sensor) · camera.
-            Shortcut(torchIcon(), Modifier.align(Alignment.TopStart).centerAtY(h * FINGER_CENTER).padding(start = 32.dp), ::toggleTorch.withContext())
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .centerAtY(h * FINGER_CENTER)
-                    .size(72.dp)
-                    .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); onFingerprint() } },
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Fingerprint, null, tint = ink.copy(alpha = 0.55f), modifier = Modifier.size(44.dp))
+            // Bottom row: torch and camera in the corners. The fingerprint mark goes wherever this phone's
+            // under-display sensor really is, and only if it has one.
+            Shortcut(torchIcon(), Modifier.align(Alignment.TopStart).centerAtY(h * SHORTCUTS).padding(start = 32.dp), ::toggleTorch.withContext())
+            Shortcut(Icons.Rounded.PhotoCamera, Modifier.align(Alignment.TopEnd).centerAtY(h * SHORTCUTS).padding(end = 32.dp), onCamera)
+            sensor?.let { spot ->
+                val d = with(density) { (spot.radius * 2).toDp().coerceAtLeast(56.dp) }
+                Box(
+                    Modifier
+                        .offset { IntOffset((spot.x - d.toPx() / 2).roundToInt(), (spot.y - d.toPx() / 2).roundToInt()) }
+                        .size(d)
+                        .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(); onFingerprint() } },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Rounded.Fingerprint, null, tint = ink.copy(alpha = 0.55f), modifier = Modifier.size(d * 0.7f))
+                }
             }
-            Shortcut(Icons.Rounded.PhotoCamera, Modifier.align(Alignment.TopEnd).centerAtY(h * FINGER_CENTER).padding(end = 32.dp), onCamera)
         }
     }
 }
