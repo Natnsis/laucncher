@@ -98,6 +98,10 @@ data class LauncherSettings(
     val dialHub: String = "",
     val dialWedges: List<String> = emptyList(),
     val wedgeCount: Int = 9,
+    /** App keys, most recently launched first. */
+    val recentApps: List<String> = emptyList(),
+    /** Search queries, most recent first. */
+    val searchHistory: List<String> = emptyList(),
 ) {
     fun slot(list: SlotList): List<String> {
         val stored = slots[list].orEmpty()

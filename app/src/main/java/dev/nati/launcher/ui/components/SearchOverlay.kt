@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -107,8 +109,12 @@ fun SearchOverlay(colors: OverlayColors, initialQuery: String = "", onClose: () 
         contacts = if (vm.contactsPermitted()) vm.searchContacts(query) else emptyList()
     }
 
+    val settings by vm.settings.collectAsState()
+    // Anything opened from a typed query counts as a search worth remembering.
+    fun saveQuery() = vm.settingsRepo.recordSearch(query)
+
     fun webSearch() {
-        if (query.isNotBlank()) SystemActions.webSearch(context, query)
+        if (query.isNotBlank()) { saveQuery(); SystemActions.webSearch(context, query) }
         onClose()
     }
 
@@ -142,7 +148,7 @@ fun SearchOverlay(colors: OverlayColors, initialQuery: String = "", onClose: () 
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = {
                         val first = results.firstOrNull()
-                        if (first != null) { vm.launch(first, null, view); onClose() } else webSearch()
+                        if (first != null) { saveQuery(); vm.launch(first, null, view); onClose() } else webSearch()
                     }),
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                 )
@@ -156,18 +162,46 @@ fun SearchOverlay(colors: OverlayColors, initialQuery: String = "", onClose: () 
         }
         Spacer(Modifier.height(12.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            if (query.isBlank() && settings.searchHistory.isNotEmpty()) {
+                item(key = "history-header") {
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Recent searches",
+                            style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = colors.fg.copy(alpha = 0.6f)),
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            "Clear",
+                            style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 13.sp, color = colors.fg.copy(alpha = 0.6f)),
+                            modifier = Modifier.clip(CircleShape).clickable { vm.settingsRepo.clearSearchHistory() }.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
+                }
+                items(settings.searchHistory, key = { "history:$it" }) { past ->
+                    ResultRow(
+                        colors,
+                        leading = { Icon(Icons.Rounded.History, null, tint = colors.fg, modifier = Modifier.size(36.dp).padding(7.dp)) },
+                        title = past,
+                        onClick = { query = past },
+                        onLongClick = { vm.settingsRepo.removeSearch(past) },
+                    )
+                }
+            }
             items(results, key = { it.key }) { app ->
                 ResultRow(
                     colors,
                     leading = {
                         Box(
-                            Modifier.size(36.dp).then(if (colors.disc != null) Modifier.clip(CircleShape).background(colors.disc) else Modifier),
+                            Modifier.size(36.dp).then(if (colors.disc != null && settings.themedIcons) Modifier.clip(CircleShape).background(colors.disc) else Modifier),
                             contentAlignment = Alignment.Center,
-                        ) { AppGlyph(app, if (colors.disc != null) 20.dp else 28.dp, colors.glyph) }
+                        ) {
+                            if (settings.themedIcons) AppGlyph(app, if (colors.disc != null) 20.dp else 28.dp, colors.glyph)
+                            else NativeAppIcon(app, 36.dp)
+                        }
                     },
                     title = app.label,
                     subtitle = if (app.isWorkProfile) "Work" else null,
-                    onClick = { vm.launch(app, null, view); onClose() },
+                    onClick = { saveQuery(); vm.launch(app, null, view); onClose() },
                     onLongClick = { vm.appMenu = app },
                 )
             }
@@ -178,6 +212,7 @@ fun SearchOverlay(colors: OverlayColors, initialQuery: String = "", onClose: () 
                     title = contact.name,
                     subtitle = "Contact",
                     onClick = {
+                        saveQuery()
                         SystemActions.open(context, Intent(Intent.ACTION_VIEW, contact.lookupUri))
                         onClose()
                     },

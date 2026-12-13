@@ -30,6 +30,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.nati.launcher.data.AppEntry
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -70,33 +75,67 @@ fun AllAppsGridDrawer(style: GridDrawerStyle, onClose: () -> Unit) {
                     style = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 26.sp, color = style.ink),
                     modifier = Modifier.weight(1f),
                 )
-                Icon(Icons.Rounded.Search, "Search", tint = style.ink, modifier = Modifier.size(28.dp).clickable { vm.searchOpen = true })
-                Spacer(Modifier.width(16.dp))
                 Icon(Icons.Rounded.MoreVert, "Launcher settings", tint = style.ink, modifier = Modifier.size(28.dp).clickable { vm.settingsOpen = true })
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
+            // Search field: opens the search overlay (with its recent searches).
+            Row(
+                Modifier
+                    .padding(horizontal = 20.dp)
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .clip(CircleShape)
+                    .background(style.ink.copy(alpha = 0.1f))
+                    .clickable { vm.searchOpen = true }
+                    .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Search, null, tint = style.ink.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Search apps", style = TextStyle(fontFamily = Fonts.Poppins, fontSize = 15.sp, color = style.ink.copy(alpha = 0.6f)))
+            }
+            Spacer(Modifier.height(12.dp))
+            val settings by vm.settings.collectAsState()
+            // Two rows of the most recently launched apps that are still installed and visible.
+            val recents = remember(settings.recentApps, apps) {
+                val byKey = apps.associateBy { it.key }
+                settings.recentApps.mapNotNull { byKey[it] }.take(style.columns * 2)
+            }
+            val sectionStyle = TextStyle(fontFamily = Fonts.Poppins, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = style.ink.copy(alpha = 0.55f))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(style.columns),
                 state = grid,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 modifier = Modifier.weight(1f).navigationBarsPadding(),
             ) {
-                items(apps, key = { it.key }) { app ->
-                    Box(Modifier.height(style.rowHeight), contentAlignment = Alignment.TopCenter) {
-                        AppIconButton(
-                            app,
-                            glyphSize = style.glyphSize,
-                            tint = style.glyphTint,
-                            disc = style.disc,
-                            discSize = style.discSize,
-                            label = app.label,
-                            labelStyle = TextStyle(fontFamily = style.labelFont, fontSize = style.labelSize, color = style.ink.copy(alpha = 0.8f)),
-                            labelWidth = 56.dp,
-                        )
+                if (recents.isNotEmpty()) {
+                    item(key = "recent-header", span = { GridItemSpan(maxLineSpan) }) {
+                        Text("Recent", style = sectionStyle, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 10.dp))
+                    }
+                    items(recents, key = { "recent:" + it.key }) { app -> GridApp(app, style) }
+                    item(key = "all-header", span = { GridItemSpan(maxLineSpan) }) {
+                        Text("All apps", style = sectionStyle, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 10.dp))
                     }
                 }
+                items(apps, key = { it.key }) { app -> GridApp(app, style) }
             }
         }
         if (style.particles) ParticleLayer(running = vm.visible && !LocalReduceMotion.current, alpha = 0.5f)
+    }
+}
+
+@Composable
+private fun GridApp(app: AppEntry, style: GridDrawerStyle) {
+    Box(Modifier.height(style.rowHeight), contentAlignment = Alignment.TopCenter) {
+        AppIconButton(
+            app,
+            glyphSize = style.glyphSize,
+            tint = style.glyphTint,
+            disc = style.disc,
+            discSize = style.discSize,
+            label = app.label,
+            labelStyle = TextStyle(fontFamily = style.labelFont, fontSize = style.labelSize, color = style.ink.copy(alpha = 0.85f)),
+            // No fixed width: the label uses the whole cell before ellipsizing.
+        )
     }
 }

@@ -122,7 +122,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (ambientVisible) ambientVisible = false
     }
 
-    fun launch(app: AppEntry, bounds: Rect?, view: View?) = c.apps.launch(app, bounds, view)
+    fun launch(app: AppEntry, bounds: Rect?, view: View?) {
+        c.apps.launch(app, bounds, view)
+        c.settings.recordLaunch(app.key)
+    }
     fun openAppInfo(app: AppEntry) = c.apps.openAppInfo(app)
     fun uninstall(app: AppEntry) = c.apps.uninstall(app)
     fun setHidden(app: AppEntry, hidden: Boolean) = c.settings.setHidden(app.key, hidden)

@@ -317,7 +317,7 @@ private fun FavouriteIcon(app: AppEntry, cell: Dp, onLongClick: () -> Unit) {
         app, glyphSize = 36.dp, tint = DialTokens.peach,
         disc = DialTokens.iconDisc, discSize = 64.dp,
         label = app.label,
-        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 12.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
+        labelStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = DialTokens.peach.copy(alpha = 0.85f)),
         labelWidth = cell - 6.dp,
         onLongClick = onLongClick,
     )
@@ -383,7 +383,7 @@ fun DialDrawer(onClose: () -> Unit) {
             ink = DialTokens.peach,
             columns = 4,
             glyphSize = 36.dp,
-            labelSize = 12.sp,
+            labelSize = 14.sp,
             labelFont = Fonts.SairaCondensed,
             disc = DialTokens.iconDisc,
             discSize = 64.dp,

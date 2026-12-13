@@ -18,6 +18,9 @@ import kotlinx.coroutines.launch
 
 private val Context.dataStore by preferencesDataStore(name = "launcher_settings")
 
+const val RECENT_APPS_MAX = 16
+const val SEARCH_HISTORY_MAX = 6
+
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
 
     private object Keys {
@@ -40,6 +43,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
         val dialHub = stringPreferencesKey("dial_hub")
         val dialWedges = stringPreferencesKey("dial_wedges")
         val wedgeCount = intPreferencesKey("wedge_count")
+        val recentApps = stringPreferencesKey("recent_apps")
+        val searchHistory = stringPreferencesKey("search_history")
         fun slot(list: SlotList) = stringPreferencesKey("slot_${list.name.lowercase()}")
     }
 
@@ -71,6 +76,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
         dialHub = p[Keys.dialHub].orEmpty(),
         dialWedges = p[Keys.dialWedges]?.split('\n').orEmpty(),
         wedgeCount = (p[Keys.wedgeCount] ?: 9).coerceIn(6, 12),
+        recentApps = p[Keys.recentApps]?.split('\n')?.filter { it.isNotBlank() }.orEmpty(),
+        searchHistory = p[Keys.searchHistory]?.split('\n')?.filter { it.isNotBlank() }.orEmpty(),
     )
 
     private fun update(block: (MutablePreferences) -> Unit) {
@@ -78,6 +85,28 @@ class SettingsRepository(private val context: Context, private val scope: Corout
     }
 
     fun setTheme(theme: ThemeId) = update { it[Keys.theme] = theme.name }
+
+    /** Moves [key] to the front of the recent list (kept to [RECENT_APPS_MAX]). */
+    fun recordLaunch(key: String) = update { p ->
+        val list = p[Keys.recentApps]?.split('\n').orEmpty().filter { it.isNotBlank() && it != key }
+        p[Keys.recentApps] = (listOf(key) + list).take(RECENT_APPS_MAX).joinToString("\n")
+    }
+
+    /** Moves [query] to the front of the search history (kept to [SEARCH_HISTORY_MAX]). */
+    fun recordSearch(query: String) {
+        val q = query.trim().replace('\n', ' ')
+        if (q.isEmpty()) return
+        update { p ->
+            val list = p[Keys.searchHistory]?.split('\n').orEmpty().filter { it.isNotBlank() && !it.equals(q, ignoreCase = true) }
+            p[Keys.searchHistory] = (listOf(q) + list).take(SEARCH_HISTORY_MAX).joinToString("\n")
+        }
+    }
+
+    fun removeSearch(query: String) = update { p ->
+        p[Keys.searchHistory] = p[Keys.searchHistory]?.split('\n').orEmpty().filter { it.isNotBlank() && it != query }.joinToString("\n")
+    }
+
+    fun clearSearchHistory() = update { it.remove(Keys.searchHistory) }
     fun setClockFormat(f: ClockFormat) = update { it[Keys.clockFormat] = f.name }
     fun setFahrenheit(v: Boolean) = update { it[Keys.fahrenheit] = v }
     fun setManualCity(city: String) = update { it[Keys.manualCity] = city.trim() }
