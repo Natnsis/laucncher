@@ -19,6 +19,7 @@ import dev.nati.launcher.data.CalendarEvent
 import dev.nati.launcher.data.GestureAction
 import dev.nati.launcher.data.LauncherSettings
 import dev.nati.launcher.data.SlotList
+import dev.nati.launcher.data.Wallpapers
 import dev.nati.launcher.system.SystemActions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,8 +34,7 @@ data class SlotTarget(val list: SlotList, val index: Int)
 
 /** Image slots the user can fill through the photo picker. */
 sealed interface ImageTarget {
-    data object MonolithWallpaper : ImageTarget
-    data object MistWallpaper : ImageTarget
+    data object Wallpaper : ImageTarget
     data object DialHub : ImageTarget
     data class DialWedge(val index: Int) : ImageTarget
 }
@@ -86,7 +86,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     /** Bumped to run the fade-to-black lock sequence in the root. */
     var lockRequests by mutableIntStateOf(0)
         private set
-    var lastInteraction by mutableLongStateOf(System.currentTimeMillis())
+    /** Plain field (not state): written on every touch, read only by the idle timer. */
+    @Volatile var lastInteraction = System.currentTimeMillis()
+        private set
 
     init {
         viewModelScope.launch {
@@ -151,23 +153,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun importImage(target: ImageTarget, uri: Uri) = viewModelScope.launch {
         val name = when (target) {
-            ImageTarget.MonolithWallpaper -> "monolith_wallpaper"
-            ImageTarget.MistWallpaper -> "mist_wallpaper"
+            ImageTarget.Wallpaper -> "wallpaper"
             ImageTarget.DialHub -> "dial_hub"
             is ImageTarget.DialWedge -> "dial_wedge_${target.index}"
         }
         val path = c.images.import(uri, name) ?: return@launch
         when (target) {
-            ImageTarget.MonolithWallpaper -> c.settings.setMonolithWallpaper(path)
-            ImageTarget.MistWallpaper -> c.settings.setMistWallpaper(path)
+            ImageTarget.Wallpaper -> c.settings.setWallpaperOverride(path)
             ImageTarget.DialHub -> c.settings.setDialHub(path)
             is ImageTarget.DialWedge -> c.settings.setDialWedge(target.index, path)
         }
     }
 
     fun clearImage(target: ImageTarget) = when (target) {
-        ImageTarget.MonolithWallpaper -> c.settings.setMonolithWallpaper("")
-        ImageTarget.MistWallpaper -> c.settings.setMistWallpaper("")
+        ImageTarget.Wallpaper -> c.settings.setWallpaperOverride(Wallpapers.THEME)
         ImageTarget.DialHub -> c.settings.setDialHub("")
         is ImageTarget.DialWedge -> c.settings.setDialWedge(target.index, "")
     }

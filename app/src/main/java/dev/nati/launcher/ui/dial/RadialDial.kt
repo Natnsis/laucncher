@@ -172,8 +172,9 @@ fun RadialDial(
     }
     val hubPath = remember(wPx) { Path().apply { addOval(Rect(Offset.Zero, HUB_R * wPx)) } }
 
-    val speed = abs(spinVelocity)
-    val blurring = speed > 250f && !reduceMotion
+    // Read only inside draw / layer blocks, so a spin redraws the wheel without recomposing it.
+    fun speed() = abs(spinVelocity)
+    fun blurring() = speed() > 250f && !reduceMotion
 
     fun orbitRadius() = WEDGE_OUTER_R * wPx * 0.92f + (ORBIT_R - WEDGE_OUTER_R * 0.92f) * wPx * orbitOut.value
 
@@ -255,7 +256,7 @@ fun RadialDial(
             }
             translate(c.x, c.y) {
                 rotate(rotation.value, pivot = Offset.Zero) {
-                    val wedgeAlpha = if (blurring) 0.88f else 1f
+                    val wedgeAlpha = if (blurring()) 0.88f else 1f
                     wedgePaths.forEachIndexed { i, path ->
                         clipPath(path) {
                             drawDialImage(wedges.getOrNull(i), path.getBounds(), WEDGE_TONES[i % WEDGE_TONES.size], noiseBrush, wedgeAlpha)
@@ -275,10 +276,13 @@ fun RadialDial(
                     clipPath(hubPath) { drawDialImage(hub, hubPath.getBounds(), DialTokens.peachDim, noiseBrush, 1f) }
                     drawCircle(DialTokens.bg, HUB_R * wPx, Offset.Zero, style = Stroke(gap * 1.2f))
                 }
+                // Theme-coloured rims so the wheel stands out from a wallpaper made of the same image.
+                drawCircle(DialTokens.peach.copy(alpha = 0.55f), WEDGE_OUTER_R * wPx + 1.dp.toPx(), Offset.Zero, style = Stroke(1.5.dp.toPx()))
+                drawCircle(DialTokens.peach.copy(alpha = 0.55f), HUB_R * wPx + 2.dp.toPx(), Offset.Zero, style = Stroke(1.2.dp.toPx()))
             }
             // Glass ring: while spinning, the orbit band turns into a translucent ring with bright
             // rims (the video's glassy edge), fading in and out with the spin speed.
-            val glass = if (reduceMotion) 0f else ((speed - 120f) / 900f).coerceIn(0f, 1f) * orbitAlpha
+            val glass = if (reduceMotion) 0f else ((speed() - 120f) / 900f).coerceIn(0f, 1f) * orbitAlpha
             if (glass > 0f) {
                 val discR = iconDisc.toPx() / 2f
                 val inner = WEDGE_OUTER_R * wPx + 3.dp.toPx()
@@ -297,10 +301,10 @@ fun RadialDial(
             // Motion blur: while spinning fast, each icon smears into trailing copies; at top speed
             // they read as a continuous ring like the reference.
             val visible = orbitAlpha * orbitOut.value.coerceAtLeast(0.15f)
-            if (blurring && visible > 0f && orbit.isNotEmpty()) {
+            if (blurring() && visible > 0f && orbit.isNotEmpty()) {
                 val dir = if (spinVelocity > 0f) -1f else 1f
-                val copies = (speed / 180f).toInt().coerceIn(2, 9)
-                val spread = (speed / 60f).coerceIn(6f, step * 0.95f)
+                val copies = (speed() / 180f).toInt().coerceIn(2, 9)
+                val spread = (speed() / 60f).coerceIn(6f, step * 0.95f)
                 val r = orbitRadius()
                 val discR = iconDisc.toPx() / 2f
                 for (i in orbit.indices) {

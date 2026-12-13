@@ -20,4 +20,6 @@ class AppContainer(context: Context) {
     val images = ImageStore(appContext)
     val calendar = CalendarRepository(appContext)
     val contacts = ContactsRepository(appContext)
+    val notifications = NotificationRepository(appContext)
+    val lockScreen = dev.nati.launcher.system.LockScreenController(appContext)
 }

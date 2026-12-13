@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Wallpapers are looked up by name ("res:wall_*"), which resource shrinking can't see. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/wall_*" />

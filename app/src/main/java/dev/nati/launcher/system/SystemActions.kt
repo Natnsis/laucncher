@@ -55,10 +55,12 @@ object SystemActions {
     fun openNotificationAccess(context: Context) =
         open(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
 
+    fun openOverlayPermission(context: Context) = open(
+        context,
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:${context.packageName}")),
+    )
     fun openAccessibility(context: Context) = open(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     fun openDreamSettings(context: Context) = open(context, Intent(Settings.ACTION_DREAM_SETTINGS))
-    fun openWallpaperPicker(context: Context) =
-        open(context, Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Wallpaper"))
 
     fun openAppSettings(context: Context) = open(
         context,

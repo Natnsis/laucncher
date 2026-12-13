@@ -34,6 +34,9 @@ data class Weather(
     val country: String,
     val updatedAt: Long,
     val isDay: Boolean = true,
+    /** Today's sunrise and sunset as local "HH:mm", empty when unknown. */
+    val sunrise: String = "",
+    val sunset: String = "",
 ) {
     val condition: String get() = WeatherCodes.describe(code)
 }
@@ -83,8 +86,13 @@ class WeatherRepository(
         val place = if (city.isNotBlank()) geocodeCity(city) else lastKnownPlace()
         place ?: return null
         val url = "https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}" +
-            "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&wind_speed_unit=kmh"
-        val current = JSONObject(httpGet(url)).getJSONObject("current")
+            "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,is_day&wind_speed_unit=kmh" +
+            "&daily=sunrise,sunset&forecast_days=1&timezone=auto"
+        val json = JSONObject(httpGet(url))
+        val current = json.getJSONObject("current")
+        val daily = json.optJSONObject("daily")
+        // "2026-12-13T06:21" → "06:21"
+        fun dailyTime(key: String) = daily?.optJSONArray(key)?.optString(0).orEmpty().substringAfter('T', "")
         return Weather(
             tempC = current.optDouble("temperature_2m"),
             code = current.optInt("weather_code"),
@@ -94,6 +102,8 @@ class WeatherRepository(
             country = place.country,
             updatedAt = System.currentTimeMillis(),
             isDay = current.optInt("is_day", 1) == 1,
+            sunrise = dailyTime("sunrise"),
+            sunset = dailyTime("sunset"),
         )
     }
 
@@ -143,6 +153,7 @@ class WeatherRepository(
         putFloat("t", w.tempC.toFloat()); putInt("c", w.code); putFloat("w", w.windKmh.toFloat())
         putInt("h", w.humidity); putString("city", w.city); putString("country", w.country)
         putLong("at", w.updatedAt); putBoolean("day", w.isDay)
+        putString("rise", w.sunrise); putString("set", w.sunset)
     }
 
     private fun readCache(): Weather? {
@@ -151,6 +162,7 @@ class WeatherRepository(
             prefs.getFloat("t", 0f).toDouble(), prefs.getInt("c", 0), prefs.getFloat("w", 0f).toDouble(),
             prefs.getInt("h", 0), prefs.getString("city", "").orEmpty(), prefs.getString("country", "").orEmpty(),
             prefs.getLong("at", 0), prefs.getBoolean("day", true),
+            prefs.getString("rise", "").orEmpty(), prefs.getString("set", "").orEmpty(),
         )
     }
 

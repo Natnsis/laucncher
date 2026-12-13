@@ -36,11 +36,12 @@ object Fonts {
 
     /** Tall condensed clock face for Dial. */
     val BigShoulders = FontFamily(
+        variable(R.font.big_shoulders_display, 400),
         variable(R.font.big_shoulders_display, 700),
         variable(R.font.big_shoulders_display, 800),
     )
 
-    /** Handwritten signature scripts for Mist. */
+    /** Handwritten signature scripts. */
     val Signature = FontFamily(Font(R.font.mrs_saint_delafield))
     val Allison = FontFamily(Font(R.font.allison))
 }

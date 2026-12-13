@@ -11,7 +11,7 @@ import kotlinx.coroutines.withContext
 
 data class CalendarEvent(val title: String, val begin: Long, val allDay: Boolean)
 
-/** Next upcoming event for Mist's third info page. Needs READ_CALENDAR; returns null without it. */
+/** Next upcoming calendar event. Needs READ_CALENDAR; returns null without it. */
 class CalendarRepository(private val context: Context) {
     fun hasPermission() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
         PackageManager.PERMISSION_GRANTED

@@ -72,7 +72,14 @@ import dev.nati.launcher.data.ClockFormat
 import dev.nati.launcher.data.GestureAction
 import dev.nati.launcher.data.IconPackInfo
 import dev.nati.launcher.data.SlotList
-import dev.nati.launcher.data.ThemeId
+import dev.nati.launcher.data.ImageStore
+import dev.nati.launcher.data.ImageTone
+import dev.nati.launcher.data.LauncherTheme
+import android.provider.Settings
+import dev.nati.launcher.ui.components.ClockFace
+import dev.nati.launcher.data.ClockStyle
+import dev.nati.launcher.data.Wallpapers
+import dev.nati.launcher.ui.components.UserImageBackground
 import dev.nati.launcher.system.SystemActions
 import dev.nati.launcher.ui.ImageTarget
 import dev.nati.launcher.ui.SlotTarget
@@ -80,8 +87,6 @@ import dev.nati.launcher.ui.components.AppGlyph
 import dev.nati.launcher.ui.components.LocalLauncher
 import dev.nati.launcher.ui.theme.DialTokens
 import dev.nati.launcher.ui.theme.Fonts
-import dev.nati.launcher.ui.theme.MistTokens
-import dev.nati.launcher.ui.theme.MonolithTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -136,7 +141,7 @@ fun SettingsScreen(initialSection: SettingsSection?, onClose: () -> Unit) {
     LaunchedEffect(initialSection) {
         when (initialSection) {
             SettingsSection.THEME -> list.scrollToItem(1)
-            SettingsSection.IMAGES -> list.scrollToItem(3)
+            SettingsSection.IMAGES -> list.scrollToItem(4)
             null -> Unit
         }
     }
@@ -171,26 +176,37 @@ fun SettingsScreen(initialSection: SettingsSection?, onClose: () -> Unit) {
             // 1: theme
             item {
                 Section("THEME")
-                Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ThemeId.entries.forEach { t ->
-                        ThemeCard(t, selected = s.theme == t, modifier = Modifier.weight(1f)) { repo.setTheme(t) }
+                // Each theme is a wallpaper with colours drawn from it; three per row.
+                Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LauncherTheme.entries.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { t -> ThemeTile(t, selected = s.theme == t, modifier = Modifier.weight(1f)) { repo.setTheme(t) } }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
                     }
                 }
             }
-            // 2: wallpaper mode
             item {
                 Section("WALLPAPER")
+                val custom = s.wallpaperOverride.isNotBlank()
                 Card {
-                    ToggleRow("Use system wallpaper", "Monolith and Mist draw their own image unless this is on", s.useSystemWallpaper, repo::setUseSystemWallpaper)
-                    if (s.useSystemWallpaper) ActionRow("Change system wallpaper", null) { SystemActions.openWallpaperPicker(context) }
+                    RadioRow("Theme's own wallpaper", s.wallpaperOverride == Wallpapers.THEME) { repo.setWallpaperOverride(Wallpapers.THEME) }
+                    RadioRow(if (custom) "My image · change" else "Pick an image…", custom) { pick(ImageTarget.Wallpaper) }
                 }
             }
-            // 3: images
+            item {
+                Section("CLOCK")
+                // Home, the screensaver and the lock screen all use the chosen face.
+                Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ClockStyle.entries.forEach { c ->
+                        ClockTile(c, selected = s.clockStyle == c, modifier = Modifier.weight(1f)) { repo.setClockStyle(c) }
+                    }
+                }
+            }
+            // 4: images
             item {
                 Section("IMAGES")
                 Card {
-                    ImageRow("Monolith wallpaper", s.monolithWallpaper.isNotBlank(), { pick(ImageTarget.MonolithWallpaper) }, { vm.clearImage(ImageTarget.MonolithWallpaper) })
-                    ImageRow("Mist wallpaper", s.mistWallpaper.isNotBlank(), { pick(ImageTarget.MistWallpaper) }, { vm.clearImage(ImageTarget.MistWallpaper) })
                     ImageRow("Dial hub", s.dialHub.isNotBlank(), { pick(ImageTarget.DialHub) }, { vm.clearImage(ImageTarget.DialHub) })
                     Text("Dial wedges", style = body, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
                     WedgeGrid(s.wedgeCount, s.dialWedges, onPick = { pick(ImageTarget.DialWedge(it)) })
@@ -237,7 +253,6 @@ fun SettingsScreen(initialSection: SettingsSection?, onClose: () -> Unit) {
                         }
                     }
                     ToggleRow("Fahrenheit", null, s.fahrenheit, repo::setFahrenheit)
-                    ToggleRow("Southern hemisphere", "Flips the season shown on Mist", s.southernHemisphere, repo::setSouthernHemisphere)
                     ChoiceRow("Clock", ClockFormat.entries, s.clockFormat, { it.label }, repo::setClockFormat)
                 }
             }
@@ -279,13 +294,14 @@ fun SettingsScreen(initialSection: SettingsSection?, onClose: () -> Unit) {
                     PermissionRow("Location", "Local weather", granted(Manifest.permission.ACCESS_COARSE_LOCATION)) {
                         askPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                     }
-                    PermissionRow("Calendar", "Mist's next-event page", granted(Manifest.permission.READ_CALENDAR)) {
-                        askPermission.launch(Manifest.permission.READ_CALENDAR)
-                    }
                     PermissionRow("Contacts", "Contacts in search", granted(Manifest.permission.READ_CONTACTS)) {
                         askPermission.launch(Manifest.permission.READ_CONTACTS)
                     }
                     PermissionRow("Accessibility", "Double-tap to lock", SystemActions.isLockServiceEnabled()) { SystemActions.openAccessibility(context) }
+                    // The phone's lock screen takes the theme and clock while this is on.
+                    PermissionRow("Display over other apps", "Lock screen in your theme and clock", Settings.canDrawOverlays(context)) {
+                        SystemActions.openOverlayPermission(context)
+                    }
                 }
             }
             // 10: hidden apps
@@ -453,47 +469,53 @@ private fun SlotGroup(list: SlotList, slots: List<Pair<String, dev.nati.launcher
     }
 }
 
-/** Stylised live-ish thumbnail of each theme's composition. */
+/** Wallpaper preview with the theme's colours: a clock bar, a ring and an accent dot. */
 @Composable
-private fun ThemeCard(theme: ThemeId, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun ThemeTile(theme: LauncherTheme, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val ink = Color(theme.ink)
     Column(modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(0.5f).clip(RoundedCornerShape(16.dp))
-                .border(2.dp, if (selected) Accent else Color.Transparent, RoundedCornerShape(16.dp)),
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.55f)
+                .clip(RoundedCornerShape(14.dp))
+                .border(2.dp, if (selected) ink else Color(0xFF2E2E2E), RoundedCornerShape(14.dp))
+                .background(Color(theme.bg)),
         ) {
+            if (theme.image.isNotBlank()) {
+                UserImageBackground(theme.image, ImageTone.ORIGINAL, maxSidePx = 480) {}
+                Box(Modifier.fillMaxSize().background(Color(theme.bg).copy(alpha = theme.scrim)))
+            }
             Canvas(Modifier.fillMaxSize()) {
                 val w = size.width
                 val h = size.height
-                when (theme) {
-                    ThemeId.MONOLITH -> {
-                        drawRect(Brush.verticalGradient(0f to MonolithTokens.bgTop, 0.42f to MonolithTokens.bgTop, 0.6f to MonolithTokens.bgBottom))
-                        drawRect(MonolithTokens.inkDark, Offset(w * 0.1f, h * 0.08f), Size(w * 0.72f, h * 0.04f))
-                        drawRect(Color.White, Offset(w * 0.5f, h * 0.55f), Size(w * 0.4f, h * 0.03f))
-                        drawRect(Color.White, Offset(w * 0.4f, h * 0.6f), Size(w * 0.5f, h * 0.03f))
-                        for (i in 0 until 6) drawCircle(Color.White, w * 0.03f, Offset(w * (0.15f + i * 0.14f), h * 0.82f))
-                        drawRoundRect(Color.White, Offset(w * 0.1f, h * 0.88f), Size(w * 0.8f, h * 0.05f), androidx.compose.ui.geometry.CornerRadius(h))
-                    }
-                    ThemeId.MIST -> {
-                        drawRect(Brush.verticalGradient(0f to MistTokens.fogLight, 1f to MistTokens.bg))
-                        drawCircle(MistTokens.musicBtn, w * 0.07f, Offset(w * 0.17f, h * 0.1f))
-                        drawRect(Color.White, Offset(w * 0.1f, h * 0.66f), Size(w * 0.55f, h * 0.03f))
-                        drawRect(MistTokens.accentRed, Offset(w * 0.12f, h * 0.7f), Size(w * 0.35f, h * 0.02f))
-                        for (i in 0 until 6) drawCircle(Color.White, w * 0.03f, Offset(w * (0.15f + i * 0.14f), h * 0.82f))
-                        drawRoundRect(Color.White, Offset(w * 0.1f, h * 0.88f), Size(w * 0.8f, h * 0.05f), androidx.compose.ui.geometry.CornerRadius(h))
-                    }
-                    ThemeId.DIAL -> {
-                        drawRect(DialTokens.bg)
-                        drawRect(DialTokens.peach, Offset(w * 0.3f, h * 0.12f), Size(w * 0.4f, h * 0.05f))
-                        drawCircle(DialTokens.peachDim, w * 0.28f, Offset(w / 2, h * 0.55f))
-                        drawCircle(DialTokens.bg, w * 0.13f, Offset(w / 2, h * 0.55f), style = Stroke(w * 0.02f))
-                        drawCircle(DialTokens.peach, w * 0.4f, Offset(w / 2, h * 0.55f), style = Stroke(w * 0.015f))
-                        drawCircle(DialTokens.peachDim, w * 0.06f, Offset(w / 2, h * 0.9f))
-                    }
-                }
+                drawRoundRect(ink, Offset(w * 0.28f, h * 0.16f), Size(w * 0.44f, h * 0.06f), androidx.compose.ui.geometry.CornerRadius(h))
+                drawCircle(ink, w * 0.3f, Offset(w / 2, h * 0.56f), style = Stroke(w * 0.035f))
+                drawCircle(Color(theme.dim), w * 0.14f, Offset(w / 2, h * 0.56f))
+                drawCircle(ink.copy(alpha = 0.6f), w * 0.07f, Offset(w / 2, h * 0.88f))
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(theme.label, style = caption.copy(color = if (selected) Accent else Fg, fontSize = 12.sp))
+        Spacer(Modifier.height(6.dp))
+        Text(theme.label, style = caption.copy(color = if (selected) Fg else Dim, fontSize = 12.sp))
     }
 }
 
+/** The face at a glance, in the current theme's colours. */
+@Composable
+private fun ClockTile(style: ClockStyle, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.8f)
+                .clip(RoundedCornerShape(14.dp))
+                .border(2.dp, if (selected) DialTokens.peach else Color(0xFF2E2E2E), RoundedCornerShape(14.dp))
+                .background(DialTokens.bg),
+            contentAlignment = Alignment.Center,
+        ) {
+            ClockFace(style, 12, 52, DialTokens.peach, accent = DialTokens.peachDim, scale = if (style == ClockStyle.STACKED) 0.26f else 0.3f)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(style.label, style = caption.copy(color = if (selected) Fg else Dim, fontSize = 12.sp))
+    }
+}

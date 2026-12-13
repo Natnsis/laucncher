@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalDensity
 import kotlin.random.Random
 
 /**
- * Slow diagonal rain/dust specks (Mist). State lives in flat arrays and the draw lambda allocates
+ * Slow diagonal rain/dust specks. State lives in flat arrays and the draw lambda allocates
  * nothing; the frame loop only runs while [running].
  */
 @Composable

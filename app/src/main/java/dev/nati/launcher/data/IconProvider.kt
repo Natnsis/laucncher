@@ -29,7 +29,10 @@ data class IconPackInfo(val packageName: String, val label: String)
  */
 class IconProvider(private val context: Context) {
     private val launcherApps = context.getSystemService(LauncherApps::class.java)
-    private val cache = LruCache<String, ImageBitmap>(400)
+    // Bounded by bytes, not entries: each app is cached at a few sizes and native icons can be ~300 KB.
+    private val cache = object : LruCache<String, ImageBitmap>(cacheBytes()) {
+        override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+    }
 
     @Volatile private var packPackage: String = ""
     @Volatile private var packMap: Map<String, String> = emptyMap()
@@ -240,3 +243,6 @@ class IconProvider(private val context: Context) {
         return runCatching { res.getDrawable(id, null) }.getOrNull()
     }
 }
+
+/** 1/16 of the heap, at most 24 MB: enough for every visible icon at each size in use. */
+private fun cacheBytes(): Int = (Runtime.getRuntime().maxMemory() / 16).coerceAtMost(24L * 1024 * 1024).toInt()

@@ -107,6 +107,12 @@ fun NativeAppIcon(app: AppEntry, size: Dp, modifier: Modifier = Modifier) {
 /** Monochrome glyph tinted at draw time; a 50%-alpha disc stands in while the bitmap loads. */
 @Composable
 fun AppGlyph(app: AppEntry, size: Dp, tint: Color, modifier: Modifier = Modifier) {
+    val vm = LocalLauncher.current
+    // Lists and sheets show the app's own icon unless themed icons are on (native art needs more room).
+    if (!vm.settings.collectAsState().value.themedIcons) {
+        NativeAppIcon(app, size * 1.35f, modifier)
+        return
+    }
     val icon = rememberAppIcon(app, size)
     if (icon != null) {
         Image(

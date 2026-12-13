@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -64,7 +65,10 @@ import androidx.compose.ui.unit.sp
 import dev.nati.launcher.data.AppEntry
 import dev.nati.launcher.data.ImageTone
 import dev.nati.launcher.data.LauncherSettings
+import dev.nati.launcher.ui.components.ClockFace
+import dev.nati.launcher.data.ClockStyle
 import dev.nati.launcher.data.SlotList
+import dev.nati.launcher.ui.components.UserImageBackground
 import dev.nati.launcher.ui.ImageTarget
 import dev.nati.launcher.ui.SlotTarget
 import dev.nati.launcher.ui.components.AllAppsGridDrawer
@@ -81,11 +85,13 @@ private const val DATE_CENTER = 0.322f
 private const val DIAL_CENTER_P1 = 0.57f
 private const val DIAL_CENTER_P2 = 0.665f
 private const val BUTTON_CENTER = 0.86f
+/** Centre of clock + date for the non-Dial faces, clear of the wheel. */
+private const val FACE_CENTER = 0.2f
 private const val GRID_TOP = 0.07f
 private const val PILL_CENTER = 0.9f
 
 /** Places the element so its vertical centre sits at [y] from the top of the parent. */
-private fun Modifier.centerAtY(y: Dp) = layout { measurable, constraints ->
+fun Modifier.centerAtY(y: Dp) = layout { measurable, constraints ->
     val p = measurable.measure(constraints.copy(minHeight = 0))
     layout(p.width, p.height) { p.place(0, y.roundToPx() - p.height / 2) }
 }
@@ -129,7 +135,8 @@ fun DialHome(settings: LauncherSettings) {
     }
     val wedgeApps = remember(settings, apps) { vm.resolveSlots(SlotList.DIAL_WEDGES, settings, apps) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(DialTokens.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        DialWallpaper(settings.wallpaper)
         val w = maxWidth
         val h = maxHeight
         val hub = rememberHubImage(settings)
@@ -181,6 +188,28 @@ fun DialHome(settings: LauncherSettings) {
     }
 }
 
+/** Solid palette colour, or the chosen wallpaper under a scrim so the clock and wheel stay readable. */
+@Composable
+fun DialWallpaper(wallpaper: String) {
+    when (wallpaper) {
+        "" -> Box(Modifier.fillMaxSize().background(DialTokens.bg))
+        else -> {
+            UserImageBackground(wallpaper, ImageTone.ORIGINAL) { Box(Modifier.fillMaxSize().background(DialTokens.bg)) }
+            // Theme-tinted scrim, a little heavier behind the clock at the top.
+            val scrim = DialTokens.palette.scrim.takeIf { it > 0f } ?: 0.45f
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to DialTokens.bg.copy(alpha = (scrim + 0.2f).coerceAtMost(0.9f)),
+                        0.35f to DialTokens.bg.copy(alpha = scrim),
+                        1f to DialTokens.bg.copy(alpha = scrim),
+                    ),
+                ),
+            )
+        }
+    }
+}
+
 private const val DIAL_IMAGE_PX = 640
 
 /** Hub: the user's image, or the forest zoomed onto its lookout tower. */
@@ -218,28 +247,34 @@ private fun DialPageOne(settings: LauncherSettings, h: Dp, clockAlpha: Float) {
     val use24 = settings.uses24h(true)
     val hour = if (use24) now.hour else (now.hour % 12).let { if (it == 0) 12 else it }
     Box(Modifier.fillMaxSize()) {
-        val clockStyle = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 118.sp, color = DialTokens.peach)
-        Row(
-            Modifier.align(Alignment.TopCenter).centerAtY(h * CLOCK_CENTER).alpha(clockAlpha),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("%02d".format(hour), style = clockStyle)
-            Spacer(Modifier.width(13.dp))
-            Box(Modifier.size(7.dp, 30.dp).rotate(14f).clip(RoundedCornerShape(2.dp)).background(DialTokens.peach))
-            Spacer(Modifier.width(13.dp))
-            Text("%02d".format(now.minute), style = clockStyle)
+        val dateRow: @Composable (Modifier) -> Unit = { m ->
+            Row(m, verticalAlignment = Alignment.Bottom) {
+                Text(
+                    "%02d/%02d ".format(now.dayOfMonth, now.monthValue),
+                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 24.sp, color = DialTokens.peach),
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Text(
+                    now.weekdayShort(),
+                    style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 32.sp, color = DialTokens.peach),
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
         }
-        Row(Modifier.align(Alignment.TopCenter).centerAtY(h * DATE_CENTER).alpha(clockAlpha), verticalAlignment = Alignment.Bottom) {
-            Text(
-                "%02d/%02d ".format(now.dayOfMonth, now.monthValue),
-                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Medium, fontSize = 24.sp, color = DialTokens.peach),
-                modifier = Modifier.alignByBaseline(),
-            )
-            Text(
-                now.weekdayShort(),
-                style = TextStyle(fontFamily = Fonts.SairaCondensed, fontWeight = FontWeight.Bold, fontSize = 32.sp, color = DialTokens.peach),
-                modifier = Modifier.alignByBaseline(),
-            )
+        if (settings.clockStyle == ClockStyle.DIAL) {
+            // The video's layout: clock and date each pinned to their own height.
+            ClockFace(ClockStyle.DIAL, hour, now.minute, DialTokens.peach, modifier = Modifier.align(Alignment.TopCenter).centerAtY(h * CLOCK_CENTER).alpha(clockAlpha))
+            dateRow(Modifier.align(Alignment.TopCenter).centerAtY(h * DATE_CENTER).alpha(clockAlpha))
+        } else {
+            // Other faces differ in height, so the date follows the clock and the pair is centred above the wheel.
+            Column(
+                Modifier.align(Alignment.TopCenter).centerAtY(h * FACE_CENTER).alpha(clockAlpha),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                ClockFace(settings.clockStyle, hour, now.minute, DialTokens.peach, accent = DialTokens.peachDim)
+                dateRow(Modifier)
+            }
         }
         Box(
             Modifier

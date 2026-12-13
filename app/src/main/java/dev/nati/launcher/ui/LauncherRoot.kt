@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import dev.nati.launcher.data.AmbientMode
 import dev.nati.launcher.data.LauncherSettings
-import dev.nati.launcher.data.ThemeId
 import dev.nati.launcher.ui.ambient.AmbientScreen
 import dev.nati.launcher.ui.components.AppMenuSheet
 import dev.nati.launcher.ui.components.EditSlotSheet
@@ -56,15 +55,9 @@ import dev.nati.launcher.ui.components.SearchOverlay
 import dev.nati.launcher.ui.components.rememberReduceMotion
 import dev.nati.launcher.ui.dial.DialDrawer
 import dev.nati.launcher.ui.dial.DialHome
-import dev.nati.launcher.ui.mist.MistDrawer
-import dev.nati.launcher.ui.mist.MistHome
-import dev.nati.launcher.ui.monolith.MonolithDrawer
-import dev.nati.launcher.ui.monolith.MonolithHome
 import dev.nati.launcher.ui.settings.SettingsScreen
 import dev.nati.launcher.ui.settings.SettingsSection
 import dev.nati.launcher.ui.theme.DialTokens
-import dev.nati.launcher.ui.theme.MistTokens
-import dev.nati.launcher.ui.theme.MonolithTokens
 import kotlinx.coroutines.delay
 
 @Composable
@@ -82,14 +75,13 @@ fun LauncherRoot(vm: LauncherViewModel) {
 private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) {
     val context = LocalContext.current
     val view = LocalView.current
-    val theme = settings.theme
     val reduceMotion = LocalReduceMotion.current
     var settingsSection by remember { mutableStateOf<SettingsSection?>(null) }
     // homeGestures' pointerInput(Unit) outlives recompositions; read settings through State.
     val current by rememberUpdatedState(settings)
 
-    // Monolith's top is a pale sky, so it wants dark status-bar icons; everything else is dark.
-    val lightBars = theme == ThemeId.MONOLITH && !vm.drawerOpen && !vm.searchOpen && !vm.settingsOpen && !vm.ambientVisible
+    // Every palette has a dark background, so status-bar icons stay light.
+    val lightBars = false
     SideEffect {
         val window = (view.context as? Activity)?.window ?: return@SideEffect
         WindowCompat.getInsetsController(window, view).apply {
@@ -112,19 +104,19 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
     }
 
     // Ambient idle overlay: after 30 s with no touches on a bare home screen.
-    LaunchedEffect(settings.ambient, vm.lastInteraction, vm.drawerOpen, vm.searchOpen, vm.settingsOpen, vm.visible) {
+    LaunchedEffect(settings.ambient, vm.drawerOpen, vm.searchOpen, vm.settingsOpen, vm.visible) {
         if (settings.ambient != AmbientMode.IDLE || !vm.visible) return@LaunchedEffect
         if (vm.drawerOpen || vm.searchOpen || vm.settingsOpen) return@LaunchedEffect
-        delay(30_000)
+        // Sleep until 30 s after the last touch; touches only move the deadline, never recompose.
+        while (true) {
+            val wait = 30_000L - (System.currentTimeMillis() - vm.lastInteraction)
+            if (wait <= 0L) break
+            delay(wait)
+        }
         vm.ambientVisible = true
     }
 
-    val baseBg = when {
-        settings.useSystemWallpaper && theme != ThemeId.DIAL -> Color.Transparent
-        theme == ThemeId.MONOLITH -> MonolithTokens.bgBottom
-        theme == ThemeId.MIST -> MistTokens.bg
-        else -> DialTokens.bg
-    }
+    val baseBg = DialTokens.bg
 
     Box(
         Modifier
@@ -163,11 +155,7 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
                 ),
         ) {
             ReferenceScale {
-                when (theme) {
-                    ThemeId.MONOLITH -> MonolithHome(settings)
-                    ThemeId.MIST -> MistHome(settings)
-                    ThemeId.DIAL -> DialHome(settings)
-                }
+                DialHome(settings)
             }
         }
 
@@ -179,11 +167,7 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
                 fadeOut(tween(220, easing = FastOutSlowInEasing)),
         ) {
             ReferenceScale {
-                when (theme) {
-                    ThemeId.MONOLITH -> MonolithDrawer(onClose = { vm.drawerOpen = false })
-                    ThemeId.MIST -> MistDrawer(onClose = { vm.drawerOpen = false })
-                    ThemeId.DIAL -> DialDrawer(onClose = { vm.drawerOpen = false })
-                }
+                DialDrawer(onClose = { vm.drawerOpen = false })
             }
         }
 
@@ -192,7 +176,7 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
             enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it / 16 },
             exit = fadeOut(tween(160)),
         ) {
-            SearchOverlay(overlayColors(theme), onClose = { vm.searchOpen = false })
+            SearchOverlay(overlayColors(), onClose = { vm.searchOpen = false })
         }
 
         AnimatedVisibility(visible = vm.settingsOpen, enter = fadeIn(tween(200)), exit = fadeOut(tween(160))) {
@@ -218,7 +202,7 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
         }
 
         vm.editSlot?.let { EditSlotSheet(it, onDismiss = { vm.editSlot = null }) }
-        vm.appMenu?.let { AppMenuSheet(it, showCategories = theme == ThemeId.MONOLITH, onDismiss = { vm.appMenu = null }) }
+        vm.appMenu?.let { AppMenuSheet(it, showCategories = false, onDismiss = { vm.appMenu = null }) }
         if (vm.homeMenuOpen) {
             HomeMenuSheet(
                 onChoice = { choice ->
@@ -242,14 +226,10 @@ private fun LauncherScaffold(vm: LauncherViewModel, settings: LauncherSettings) 
     BackHandler(vm.ambientVisible) { vm.ambientVisible = false }
 }
 
-fun overlayColors(theme: ThemeId) = when (theme) {
-    ThemeId.MONOLITH -> OverlayColors(bg = MonolithTokens.drawerBg.copy(alpha = 0.98f), fg = Color.White, field = Color.White, fieldText = Color(0xFF222222))
-    ThemeId.MIST -> OverlayColors(bg = MistTokens.drawerBg.copy(alpha = 0.98f), fg = Color.White, field = Color.White, fieldText = Color(0xFF222222))
-    ThemeId.DIAL -> OverlayColors(
-        bg = DialTokens.bg, fg = DialTokens.peach, field = DialTokens.searchBg, fieldText = DialTokens.peachDeep,
-        disc = DialTokens.peach, glyph = DialTokens.peachDeep,
-    )
-}
+fun overlayColors() = OverlayColors(
+    bg = DialTokens.bg, fg = DialTokens.peach, field = DialTokens.searchBg, fieldText = DialTokens.peachDeep,
+    disc = DialTokens.peach, glyph = DialTokens.peachDeep,
+)
 
 /** Swipe up / down, double-tap and long-press on empty home space. Children that consume events win. */
 private fun Modifier.homeGestures(

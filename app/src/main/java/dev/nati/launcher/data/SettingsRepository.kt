@@ -24,11 +24,11 @@ const val SEARCH_HISTORY_MAX = 6
 class SettingsRepository(private val context: Context, private val scope: CoroutineScope) {
 
     private object Keys {
-        val theme = stringPreferencesKey("theme")
+        val theme = stringPreferencesKey("launcher_theme")
+        val wallpaper = stringPreferencesKey("wallpaper_override")
         val clockFormat = stringPreferencesKey("clock_format")
         val fahrenheit = booleanPreferencesKey("fahrenheit")
         val manualCity = stringPreferencesKey("manual_city")
-        val southern = booleanPreferencesKey("southern_hemisphere")
         val swipeUp = stringPreferencesKey("gesture_swipe_up")
         val swipeDown = stringPreferencesKey("gesture_swipe_down")
         val doubleTap = stringPreferencesKey("gesture_double_tap")
@@ -36,10 +36,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
         val ambient = stringPreferencesKey("ambient")
         val hidden = stringSetPreferencesKey("hidden_apps")
         val categories = stringSetPreferencesKey("category_overrides")
-        val systemWallpaper = booleanPreferencesKey("system_wallpaper")
         val themedIcons = booleanPreferencesKey("themed_icons")
-        val monolithWallpaper = stringPreferencesKey("monolith_wallpaper")
-        val mistWallpaper = stringPreferencesKey("mist_wallpaper")
+        val clockStyle = stringPreferencesKey("clock_style")
         val dialHub = stringPreferencesKey("dial_hub")
         val dialWedges = stringPreferencesKey("dial_wedges")
         val wedgeCount = intPreferencesKey("wedge_count")
@@ -53,11 +51,11 @@ class SettingsRepository(private val context: Context, private val scope: Corout
         .stateIn(scope, SharingStarted.Eagerly, LauncherSettings())
 
     private fun parse(p: Preferences) = LauncherSettings(
-        theme = p[Keys.theme].toEnum(ThemeId.DIAL),
+        theme = p[Keys.theme].toEnum(LauncherTheme.CLASSIC),
+        wallpaperOverride = p[Keys.wallpaper] ?: Wallpapers.THEME,
         clockFormat = p[Keys.clockFormat].toEnum(ClockFormat.AUTO),
         fahrenheit = p[Keys.fahrenheit] ?: false,
         manualCity = p[Keys.manualCity].orEmpty(),
-        southernHemisphere = p[Keys.southern] ?: false,
         swipeUp = p[Keys.swipeUp].toEnum(GestureAction.DRAWER),
         swipeDown = p[Keys.swipeDown].toEnum(GestureAction.NOTIFICATIONS),
         doubleTap = p[Keys.doubleTap].toEnum(GestureAction.LOCK),
@@ -69,10 +67,8 @@ class SettingsRepository(private val context: Context, private val scope: Corout
             runCatching { key to AppCategory.valueOf(cat) }.getOrNull()
         }.toMap(),
         slots = SlotList.entries.associateWith { list -> p[Keys.slot(list)]?.split('\n').orEmpty() },
-        useSystemWallpaper = p[Keys.systemWallpaper] ?: false,
         themedIcons = p[Keys.themedIcons] ?: false,
-        monolithWallpaper = p[Keys.monolithWallpaper].orEmpty(),
-        mistWallpaper = p[Keys.mistWallpaper].orEmpty(),
+        clockStyle = p[Keys.clockStyle].toEnum(ClockStyle.DIAL),
         dialHub = p[Keys.dialHub].orEmpty(),
         dialWedges = p[Keys.dialWedges]?.split('\n').orEmpty(),
         wedgeCount = (p[Keys.wedgeCount] ?: 9).coerceIn(6, 12),
@@ -84,7 +80,12 @@ class SettingsRepository(private val context: Context, private val scope: Corout
         scope.launch { context.dataStore.edit { block(it) } }
     }
 
-    fun setTheme(theme: ThemeId) = update { it[Keys.theme] = theme.name }
+    /** Picking a theme also brings back its own wallpaper. */
+    fun setTheme(theme: LauncherTheme) = update {
+        it[Keys.theme] = theme.name
+        it.remove(Keys.wallpaper)
+    }
+    fun setWallpaperOverride(value: String) = update { it[Keys.wallpaper] = value }
 
     /** Moves [key] to the front of the recent list (kept to [RECENT_APPS_MAX]). */
     fun recordLaunch(key: String) = update { p ->
@@ -110,16 +111,13 @@ class SettingsRepository(private val context: Context, private val scope: Corout
     fun setClockFormat(f: ClockFormat) = update { it[Keys.clockFormat] = f.name }
     fun setFahrenheit(v: Boolean) = update { it[Keys.fahrenheit] = v }
     fun setManualCity(city: String) = update { it[Keys.manualCity] = city.trim() }
-    fun setSouthernHemisphere(v: Boolean) = update { it[Keys.southern] = v }
     fun setSwipeUp(a: GestureAction) = update { it[Keys.swipeUp] = a.name }
     fun setSwipeDown(a: GestureAction) = update { it[Keys.swipeDown] = a.name }
     fun setDoubleTap(a: GestureAction) = update { it[Keys.doubleTap] = a.name }
     fun setIconPack(pkg: String) = update { it[Keys.iconPack] = pkg }
     fun setAmbient(m: AmbientMode) = update { it[Keys.ambient] = m.name }
-    fun setUseSystemWallpaper(v: Boolean) = update { it[Keys.systemWallpaper] = v }
     fun setThemedIcons(v: Boolean) = update { it[Keys.themedIcons] = v }
-    fun setMonolithWallpaper(path: String) = update { it[Keys.monolithWallpaper] = path }
-    fun setMistWallpaper(path: String) = update { it[Keys.mistWallpaper] = path }
+    fun setClockStyle(v: ClockStyle) = update { it[Keys.clockStyle] = v.name }
     fun setDialHub(path: String) = update { it[Keys.dialHub] = path }
     fun setWedgeCount(n: Int) = update { it[Keys.wedgeCount] = n.coerceIn(6, 12) }
 

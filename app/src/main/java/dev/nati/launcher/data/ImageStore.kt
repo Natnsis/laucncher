@@ -13,13 +13,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dev.nati.launcher.R
 import java.io.File
 import kotlin.math.max
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 enum class ImageTone {
-    /** Monolith / Mist: near-monochrome with a little contrast (saturation 0.15). */
+    /** Near-monochrome with a little contrast (saturation 0.15). */
     MUTED,
     /** Dial: duotone #1A1412 → #F3D3C3. */
     DUOTONE,
@@ -31,7 +32,8 @@ enum class ImageTone {
 @android.annotation.SuppressLint("DiscouragedApi")
 class ImageStore(private val context: Context) {
     private val dir = File(context.filesDir, "images").apply { mkdirs() }
-    private val cache = object : LruCache<String, ImageBitmap>(48 * 1024 * 1024) {
+    // A wallpaper at screen size is ~10 MB; keep at most 1/8 of the heap (≤ 40 MB) of decoded images.
+    private val cache = object : LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 8).coerceAtMost(40L * 1024 * 1024).toInt()) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
     }
 
@@ -60,7 +62,7 @@ class ImageStore(private val context: Context) {
         runCatching {
             // "res:<drawable name>" loads a bundled default image.
             val resId = if (path.startsWith(RES)) {
-                context.resources.getIdentifier(path.removePrefix(RES), "drawable", context.packageName)
+                BUNDLED[path.removePrefix(RES)] ?: 0
             } else 0
             fun decode(opts: BitmapFactory.Options) =
                 if (resId != 0) BitmapFactory.decodeResource(context.resources, resId, opts) else BitmapFactory.decodeFile(path, opts)
@@ -116,6 +118,21 @@ class ImageStore(private val context: Context) {
         /** Bundled defaults: user image 1 (mountains) and 2 (forest). */
         const val MOUNTAINS = "res:wall_mountains"
         const val FOREST = "res:wall_forest"
+
+        // Direct R references (not getIdentifier) so release resource shrinking keeps the wallpapers.
+        private val BUNDLED = mapOf(
+            "wall_mountains" to R.drawable.wall_mountains,
+            "wall_forest" to R.drawable.wall_forest,
+            "wall_flight" to R.drawable.wall_flight,
+            "wall_clover" to R.drawable.wall_clover,
+            "wall_fuji" to R.drawable.wall_fuji,
+            "wall_paris" to R.drawable.wall_paris,
+            "wall_signal" to R.drawable.wall_signal,
+            "wall_indigo" to R.drawable.wall_indigo,
+            "wall_lily" to R.drawable.wall_lily,
+            "wall_lotus" to R.drawable.wall_lotus,
+            "wall_blossom" to R.drawable.wall_blossom,
+        )
     }
 
     private fun sampleSize(longest: Int, target: Int): Int {

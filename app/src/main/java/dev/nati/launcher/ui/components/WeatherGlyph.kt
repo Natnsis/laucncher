@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.nati.launcher.data.WeatherCodes
 
-/** The one coloured element in Mist: sun / cloud / rain glyph drawn from the WMO code. */
+/** Sun / cloud / rain glyph drawn from the WMO weather code. */
 @Composable
 fun WeatherGlyph(code: Int, isDay: Boolean, modifier: Modifier = Modifier, size: Dp = 28.dp) {
     val kind = WeatherCodes.kind(code)

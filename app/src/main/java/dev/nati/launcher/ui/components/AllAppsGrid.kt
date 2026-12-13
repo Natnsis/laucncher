@@ -58,7 +58,7 @@ data class GridDrawerStyle(
     val particles: Boolean = false,
 )
 
-/** Top-anchored, alphabetical, vertically scrolling grid (Mist all-apps, Dial round grid). */
+/** The app list: search field, recent apps, then every app alphabetically in a scrolling grid. */
 @Composable
 fun AllAppsGridDrawer(style: GridDrawerStyle, onClose: () -> Unit) {
     val vm = LocalLauncher.current
